@@ -244,15 +244,14 @@ function extractTitledAssignment(
 }
 
 function extractSongs($: cheerio.CheerioAPI): number[] {
-  const songElements = $('h3').filter((_, element) => $(element).text().includes('Canción'))
-  if (songElements.length !== 3) {
-    throw new Error(`Expected exactly 3 song elements, found ${songElements.length}`)
-  }
-
   const songs: number[] = []
-  songElements.each((_, element) => {
-    const match = $(element).text().match(/Canción (\d+)/)
+  $('h3, p').each((_, element) => {
+    const match = $(element).text().trim().match(/^Canción\s+(\d+)\b/)
     if (match?.[1]) songs.push(Number.parseInt(match[1]))
   })
+
+  if (songs.length !== 3) {
+    throw new Error(`Expected exactly 3 songs, found ${songs.length}`)
+  }
   return songs
 }

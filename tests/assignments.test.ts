@@ -56,6 +56,53 @@ test('rejects a source page without program weeks', async () => {
   }
 })
 
+describe('program song extraction', () => {
+  test.each(['h3', 'p'])('loads all three songs from %s elements', async (tag) => {
+    const weeks = await fetchWeekWithSongs(`
+      <${tag}><a><strong>Canción 83</strong></a> y oración</${tag}>
+      <p>Analice cómo nos ayuda la Canción 50.</p>
+      <${tag}><a><strong>Canción 2</strong></a></${tag}>
+      <${tag}><a><strong>Canción 164</strong></a> y oración</${tag}>
+    `)
+
+    expect(weeks).toHaveLength(1)
+    expect(weeks[0]?.songs).toEqual([83, 2, 164])
+  })
+
+  test('accepts nonbreaking spaces and mixed song elements in document order', async () => {
+    const weeks = await fetchWeekWithSongs(`
+      <h3>Canción 122 y oración</h3>
+      <p><a><strong>Canción&nbsp;104</strong></a></p>
+      <p>Canción   114 y oración</p>
+    `)
+
+    expect(weeks[0]?.songs).toEqual([122, 104, 114])
+  })
+
+  test.each(['', '<p>Canción sin número</p>'])('rejects an incomplete song list: %s', async (lastSong) => {
+    await expect(fetchWeekWithSongs(`
+      <p>Canción 122</p>
+      <p>Canción 104</p>
+      ${lastSong}
+    `)).rejects.toThrow('Expected exactly 3 songs, found 2')
+  })
+})
+
+async function fetchWeekWithSongs(songs: string): Promise<ProgramWeek[]> {
+  const pages = [
+    '<a class="jwac" href="/cover">Portada</a><a class="jwac" href="/week">4-10 de enero</a>',
+    `<article><h1>4-10 DE ENERO</h1><h2>EZEQUIEL 11, 12</h2><div class="bodyTxt">${songs}</div></article>`,
+  ]
+  const originalFetch = globalThis.fetch
+  let requestIndex = 0
+  globalThis.fetch = (() => Promise.resolve(new Response(pages[requestIndex++]))) as typeof fetch
+  try {
+    return await fetchAssignments('https://example.test/2027')
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+}
+
 describe('meeting exceptions', () => {
   test('treats old weeks as regular and counts only meetings that will occur', () => {
     const regular = programWeek('Semana 1')
