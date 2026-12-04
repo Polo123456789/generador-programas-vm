@@ -116,6 +116,14 @@ export function useParticipants() {
     participant.name = name.trim()
   }
 
+  function setParticipantInterval(id: string, weeks?: number): void {
+    if (weeks !== undefined && (!Number.isSafeInteger(weeks) || weeks < 1)) return
+    const participant = participants.value.find(candidate => candidate.id === id)
+    if (!participant) return
+    if (weeks === undefined) delete participant.minAssignmentIntervalWeeks
+    else participant.minAssignmentIntervalWeeks = weeks
+  }
+
   function replaceParticipantData(
     nextParticipants: Participant[],
     nextHistory: AssignmentHistoryRecord[],
@@ -243,6 +251,7 @@ export function useParticipants() {
     renameParticipant,
     replaceParticipantData,
     setParticipantRoles,
+    setParticipantInterval,
     syncProgramHistory,
     toggleParticipantHidden,
   }

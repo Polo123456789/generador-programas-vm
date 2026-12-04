@@ -16,6 +16,7 @@ const {
   renameParticipant,
   replaceParticipantData,
   setParticipantRoles,
+  setParticipantInterval,
   toggleParticipantHidden,
 } = useParticipants()
 const { program, restoreProgram } = usePersistentProgram()
@@ -70,6 +71,15 @@ function toggleNewRole(role: ParticipantRole): void {
   newParticipantRoles.value = newParticipantRoles.value.includes(role)
     ? newParticipantRoles.value.filter(candidate => candidate !== role)
     : [...newParticipantRoles.value, role]
+}
+
+function updateInterval(participantId: string, event: Event): void {
+  const input = event.target as HTMLInputElement
+  if (!input.validity.valid) {
+    if (event.type === 'change') input.reportValidity()
+    return
+  }
+  setParticipantInterval(participantId, input.valueAsNumber)
 }
 
 function handleMigration(): void {
@@ -332,6 +342,37 @@ function cancelRename(): void {
               </label>
             </div>
             <p v-else class="mt-3 text-sm">Habilitada para Seamos Mejores Maestros.</p>
+
+            <div class="mt-3 border-t border-gray-200 pt-3 text-sm">
+              <label class="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  :checked="participant.minAssignmentIntervalWeeks !== undefined"
+                  @change="setParticipantInterval(participant.id, participant.minAssignmentIntervalWeeks === undefined ? 4 : undefined)"
+                >
+                Espaciar las recomendaciones
+              </label>
+              <div v-if="participant.minAssignmentIntervalWeeks !== undefined" class="mt-2">
+                <label class="flex flex-wrap items-center gap-2">
+                  Semanas mínimas entre asignaciones
+                  <input
+                    type="number"
+                    min="1"
+                    :max="Number.MAX_SAFE_INTEGER"
+                    step="1"
+                    required
+                    :value="participant.minAssignmentIntervalWeeks"
+                    :aria-label="`Semanas mínimas entre asignaciones para ${participant.name}`"
+                    class="w-20 rounded border px-2 py-1"
+                    @input="updateInterval(participant.id, $event)"
+                    @change="updateInterval(participant.id, $event)"
+                  >
+                </label>
+                <p class="mt-1 text-gray-600">
+                  Hasta cumplir este intervalo desde su última asignación en cualquier cargo, aparecerá después de los demás y sin la etiqueta Recomendado. Podrás elegirlo manualmente.
+                </p>
+              </div>
+            </div>
           </article>
         </div>
       </section>

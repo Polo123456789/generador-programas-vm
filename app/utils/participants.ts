@@ -17,6 +17,7 @@ export interface Participant {
   gender: ParticipantGender
   hidden: boolean
   eligibleRoles: ParticipantRole[]
+  minAssignmentIntervalWeeks?: number
 }
 
 export interface AssignmentHistoryRecord {

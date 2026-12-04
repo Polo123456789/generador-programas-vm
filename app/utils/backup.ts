@@ -176,6 +176,11 @@ function isParticipant(value: unknown): value is Participant {
     && value.name.trim().length > 0
     && (value.gender === 'M' || value.gender === 'F')
     && typeof value.hidden === 'boolean'
+    && (value.minAssignmentIntervalWeeks === undefined || (
+      typeof value.minAssignmentIntervalWeeks === 'number'
+      && Number.isSafeInteger(value.minAssignmentIntervalWeeks)
+      && value.minAssignmentIntervalWeeks > 0
+    ))
     && Array.isArray(value.eligibleRoles)
     && value.eligibleRoles.every(isParticipantRole)
 }

@@ -132,3 +132,20 @@ test('backup parser validates assignments preserved behind meeting exceptions', 
 
   expect(() => parseBackup(JSON.stringify(visit))).toThrow('participante inexistente')
 })
+
+
+test('backup preserves individual intervals while accepting older participants', () => {
+  const configured = participants.map((p, index) => index === 0 ? { ...p, minAssignmentIntervalWeeks: 8 } : p)
+  const backup = createBackup(program, configured, assignmentHistory, '')
+  const restored = parseBackup(JSON.stringify(backup))
+  expect(restored.participants[0]?.minAssignmentIntervalWeeks).toBe(8)
+  expect(restored.participants[1]?.minAssignmentIntervalWeeks).toBeUndefined()
+})
+
+test('backup rejects invalid individual intervals', () => {
+  for (const interval of [0, -1, 1.5, '4', null]) {
+    const backup = createBackup(program, participants, assignmentHistory, '')
+    Object.assign(backup.participants[0]!, { minAssignmentIntervalWeeks: interval })
+    expect(() => parseBackup(JSON.stringify(backup))).toThrow('formato inválido')
+  }
+})

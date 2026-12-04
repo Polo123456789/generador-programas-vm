@@ -11,6 +11,90 @@ const participants: Participant[] = [
 ]
 
 describe('participant recommendations', () => {
+  test('demotes only the configured participant until the exact interval is reached', () => {
+    const configured = { ...participant('ana', 'Ana', 'F'), minAssignmentIntervalWeeks: 4 }
+    const context = {
+      participants: [configured, participant('beatriz', 'Beatriz', 'F')],
+      role: 'school' as const,
+      targetWeekDate: '7-13 De Septiembre',
+      targetCalendarOrder: Date.UTC(2026, 8, 7),
+      history: [
+        calendarHistory('ana-old', ['ana'], Date.UTC(2026, 7, 17), 'school', '17-23 De Agosto'),
+        calendarHistory('beatriz-new', ['beatriz'], Date.UTC(2026, 7, 31), 'school', '31 De Agosto A 6 De Septiembre'),
+      ],
+    }
+    const ranked = rankParticipants(context)
+    expect(ranked.map(candidate => candidate.participant.id)).toEqual(['beatriz', 'ana'])
+    expect(ranked[1]?.intervalWeeksRemaining).toBe(1)
+    expect(rankParticipants({ ...context, targetCalendarOrder: Date.UTC(2026, 8, 14) })[0])
+      .toMatchObject({ participant: { id: 'ana' }, intervalWeeksRemaining: 0 })
+    expect(rankParticipants({ ...context, participants: context.participants.map(p => ({ ...p, minAssignmentIntervalWeeks: undefined })) })[0]?.participant.id).toBe('ana')
+  })
+
+  test('counts the latest assignment in any role, including being a companion', () => {
+    const ranked = rankParticipants({
+      participants: [{ ...participant('diego', 'Diego', 'M'), minAssignmentIntervalWeeks: 4 }],
+      role: 'reading',
+      targetWeekDate: '7-13 De Septiembre',
+      targetCalendarOrder: Date.UTC(2026, 8, 7),
+      history: [
+        calendarHistory('old-reading', ['diego'], Date.UTC(2026, 6, 6), 'reading', '6-12 De Julio'),
+        calendarHistory('new-school', ['other', 'diego'], Date.UTC(2026, 7, 31), 'school', '31 De Agosto A 6 De Septiembre'),
+      ],
+    })
+    expect(ranked[0]).toMatchObject({ lastAssignmentDate: '6-12 De Julio', intervalWeeksRemaining: 3 })
+  })
+
+  test('keeps never-assigned participants available and ignores future and edited-slot history', () => {
+    const target = Date.UTC(2026, 8, 7)
+    const current = calendarHistory('current', ['ana'], target, 'school', '7-13 De Septiembre')
+    current.programId = 'program'
+    current.slotKey = '0:school:0'
+    const context = {
+      participants: [{ ...participant('ana', 'Ana', 'F'), minAssignmentIntervalWeeks: 4 }],
+      role: 'school' as const,
+      targetWeekDate: '7-13 De Septiembre',
+      targetCalendarOrder: target,
+      targetProgramId: 'program',
+      targetSlotKey: '0:school:0',
+      history: [current, calendarHistory('future', ['ana'], Date.UTC(2026, 8, 14), 'school', '14-20 De Septiembre')],
+    }
+    expect(rankParticipants(context)[0]?.intervalWeeksRemaining).toBe(0)
+    current.slotKey = '0:school:1'
+    expect(rankParticipants(context)[0]?.intervalWeeksRemaining).toBe(4)
+  })
+
+  test('applies the personal interval before either partner ranking priority', () => {
+    const context = {
+      participants: participants.map(p => p.id === 'carla' ? { ...p, minAssignmentIntervalWeeks: 8 } : p),
+      primaryId: 'ana',
+      role: 'school' as const,
+      targetWeekDate: '7-13 De Septiembre',
+      targetCalendarOrder: Date.UTC(2026, 8, 7),
+      history: [
+        calendarHistory('carla-old', ['carla'], Date.UTC(2026, 7, 3), 'school', '3-9 De Agosto'),
+        calendarHistory('beatriz-new', ['ana', 'beatriz'], Date.UTC(2026, 7, 31), 'school', '31 De Agosto A 6 De Septiembre'),
+      ],
+    }
+    for (const priority of ['timeTogether', 'assignment'] as const) {
+      const ranked = rankPartners(context, priority)
+      expect(ranked.map(candidate => candidate.participant.id)).toEqual(['beatriz', 'carla'])
+      expect(ranked[1]?.intervalWeeksRemaining).toBe(3)
+    }
+  })
+
+  test('calculates the interval across the year boundary', () => {
+    const context = {
+      participants: [{ ...participant('ana', 'Ana', 'F'), minAssignmentIntervalWeeks: 3 }],
+      role: 'school' as const,
+      targetWeekDate: '11-17 De Enero',
+      targetCalendarOrder: Date.UTC(2027, 0, 11),
+      history: [calendarHistory('december', ['ana'], Date.UTC(2026, 11, 28), 'legacySchool', '28 De Diciembre A 3 De Enero')],
+    }
+    expect(rankParticipants(context)[0]?.intervalWeeksRemaining).toBe(1)
+    expect(rankParticipants({ ...context, targetCalendarOrder: undefined })[0]?.intervalWeeksRemaining).toBe(1)
+  })
+
   test('orders every program role by that role and excludes ineligible participants', () => {
     PARTICIPANT_ROLES.forEach((role) => {
       const roleParticipants: Participant[] = [

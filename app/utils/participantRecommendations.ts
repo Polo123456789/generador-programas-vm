@@ -11,6 +11,7 @@ export interface ParticipantRecommendation {
   lastAssignment: AssignmentHistoryRecord | null
   lastAssignmentDate: string | null
   lastTimeTogether: string | null
+  intervalWeeksRemaining: number
 }
 
 export type PartnerRankingPriority = 'timeTogether' | 'assignment'
@@ -57,10 +58,11 @@ export function rankParticipants({
         lastAssignment,
         lastAssignmentDate: lastAssignment?.weekDate ?? null,
         lastTimeTogether: null,
+        intervalWeeksRemaining: intervalWeeksRemaining(participant, relevantHistory, target),
       }
     })
     .sort((left, right) => (
-      compareHistoryDates(
+      compareInterval(left, right) || compareHistoryDates(
         latestAssignment(relevantHistory, left.participant.id, role, target),
         latestAssignment(relevantHistory, right.participant.id, role, target),
         target,
@@ -103,9 +105,12 @@ export function rankPartners({
         lastAssignment,
         lastAssignmentDate: lastAssignment?.weekDate ?? null,
         lastTimeTogether: latestPairAssignment(relevantHistory, primaryId, participant.id, target)?.weekDate ?? null,
+        intervalWeeksRemaining: intervalWeeksRemaining(participant, relevantHistory, target),
       }
     })
     .sort((left, right) => {
+      const intervalComparison = compareInterval(left, right)
+      if (intervalComparison) return intervalComparison
       const pairComparison = compareHistoryDates(
         latestPairAssignment(relevantHistory, primaryId, left.participant.id, target),
         latestPairAssignment(relevantHistory, primaryId, right.participant.id, target),
@@ -121,6 +126,24 @@ export function rankPartners({
         ? pairComparison || assignmentComparison || compareNames(left.participant, right.participant)
         : assignmentComparison || pairComparison || compareNames(left.participant, right.participant)
     })
+}
+
+function compareInterval(left: ParticipantRecommendation, right: ParticipantRecommendation): number {
+  return Number(left.intervalWeeksRemaining > 0) - Number(right.intervalWeeksRemaining > 0)
+}
+
+function intervalWeeksRemaining(
+  participant: Participant,
+  history: AssignmentHistoryRecord[],
+  target: RankingTarget,
+): number {
+  const weeks = participant.minAssignmentIntervalWeeks
+  if (!weeks || !Number.isSafeInteger(weeks) || weeks < 1) return 0
+  const last = latestRecord(history.filter(record => record.participantIds.includes(participant.id)), target)
+  if (!last) return 0
+  const offset = effectiveOffset(last, target)
+  if (offset === null) return 0
+  return Math.max(0, weeks - Math.floor(-offset / (7 * 24 * 60 * 60 * 1000)))
 }
 
 function latestAssignment(
