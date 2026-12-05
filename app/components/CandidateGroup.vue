@@ -33,25 +33,33 @@ function historyLabel(candidate: ParticipantRecommendation): string {
       No hay estudiantes disponibles
     </p>
     <div v-else class="space-y-2">
-      <button
+      <div
         v-for="(candidate, index) in candidates"
         :key="candidate.participant.id"
-        type="button"
-        class="w-full rounded-xl border p-4 text-left transition hover:border-amber-400 hover:bg-amber-50 focus:outline-none focus:ring-2 focus:ring-amber-500"
+        class="relative w-full rounded-xl border p-4 text-left transition hover:border-amber-400 hover:bg-amber-50 focus:outline-none focus:ring-2 focus:ring-amber-500"
         :class="index === 0 && !candidate.intervalWeeksRemaining ? 'border-amber-400 bg-amber-50' : 'border-gray-200 bg-white'"
         @click="emit('select', candidate.participant.id)"
       >
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="font-semibold text-gray-950">{{ candidate.participant.name }}</span>
-          <span v-if="index === 0 && !candidate.intervalWeeksRemaining" class="rounded-full bg-amber-200 px-2 py-0.5 text-xs font-bold text-amber-900">
-            Recomendado
+        <button
+          type="button"
+          class="candidate-choice block w-full rounded text-left focus:outline-none focus:ring-2 focus:ring-amber-500"
+          :aria-label="`Elegir a ${candidate.participant.name}`"
+          @click.stop="emit('select', candidate.participant.id)"
+        >
+          <span class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-semibold text-gray-950">{{ candidate.participant.name }}</span>
+            <span v-if="index === 0 && !candidate.intervalWeeksRemaining" class="rounded-full bg-amber-200 px-2 py-0.5 text-xs font-bold text-amber-900">
+              Recomendado
+            </span>
           </span>
-        </div>
+          <span class="mt-1 block text-sm font-semibold text-amber-800 sm:hidden">Elegir ›</span>
+        </button>
         <p class="mt-1 text-sm text-gray-600">
           <AssignmentWeekTooltip
             v-if="showWeekPreview && candidate.lastAssignment"
             :assignment="candidate.lastAssignment"
             :participant-id="candidate.participant.id"
+            @choose="emit('select', candidate.participant.id)"
           >
             {{ historyLabel(candidate) }}
           </AssignmentWeekTooltip>
@@ -60,7 +68,7 @@ function historyLabel(candidate: ParticipantRecommendation): string {
         <p v-if="candidate.intervalWeeksRemaining" class="mt-1 text-xs text-gray-500">
           Intervalo personal: faltan {{ candidate.intervalWeeksRemaining }} semana(s) para volver a recomendarlo.
         </p>
-      </button>
+      </div>
     </div>
   </section>
 </template>
