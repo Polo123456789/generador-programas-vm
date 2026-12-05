@@ -256,7 +256,7 @@ function confirmClearProgram(): void {
             </span>
           </span>
         </div>
-        <table v-if="!isCancelledMeeting(week)" class="weekly-program w-full border-collapse pt-4">
+        <table v-if="!isCancelledMeeting(week)" class="w-full border-collapse pt-4">
           <tbody>
             <tr>
               <td class="text-lg font-bold" colspan="2">

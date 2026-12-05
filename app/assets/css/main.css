@@ -54,39 +54,3 @@ body {
         padding: 0;
     }
 }
-
-/* Keep the existing table and controls in desktop and printed programs. */
-.assignment-mobile-names, .assignment-mobile-arrow { display: none; }
-
-@media screen and (max-width: 639px) {
-    .weekly-program, .weekly-program tbody, .weekly-program tr, .weekly-program td {
-        display: block;
-        width: 100%;
-        min-width: 0;
-    }
-    .weekly-program tr { padding-bottom: .75rem; }
-    .weekly-program td { text-align: left; white-space: normal; overflow-wrap: anywhere; }
-    .weekly-program td > .flex { flex-wrap: wrap; }
-    .weekly-program td:has(.assignment-control) { padding-top: .25rem; }
-    .assignment-control { width: 100%; }
-    .assignment-display { display: none; }
-    .assignment-control > button {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: .75rem;
-        width: 100%;
-        min-height: 44px;
-        white-space: normal;
-        text-align: left;
-    }
-    .assignment-mobile-names { display: block; min-width: 0; overflow-wrap: anywhere; }
-    .assignment-action { flex-shrink: 0; }
-    .assignment-mobile-arrow { display: inline; }
-    .mobile-group-hidden { display: none; }
-}
-
-@media screen and (max-width: 639px) {
-    .sanity-alerts:not(.is-expanded) .sanity-details { display: none; }
-    .sanity-alerts:not(.is-expanded) .sanity-heading { margin-bottom: 0; }
-}

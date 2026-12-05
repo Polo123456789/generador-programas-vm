@@ -38,7 +38,6 @@ const selectedNeedsCompanion = ref(false)
 const partnerRankingPriority = ref<PartnerRankingPriority>('timeTogether')
 const dialog = ref<HTMLElement | null>(null)
 const triggerButton = ref<HTMLButtonElement | null>(null)
-const selectedGroup = ref<'M' | 'F'>('M')
 
 const candidates = computed(() => rankParticipants({
   participants: participants.value,
@@ -93,13 +92,7 @@ function open(): void {
   selectedPrimaryId.value = props.modelValue
   selectedNeedsCompanion.value = props.needsCompanion
   partnerRankingPriority.value = 'timeTogether'
-  selectedGroup.value = 'M'
   phase.value = 'primary'
-}
-
-function switchGroup(group: 'M' | 'F'): void {
-  selectedGroup.value = group === 'M' ? 'F' : 'M'
-  void nextTick(() => document.getElementById(`${assignmentControlId(props.slotKey)}-tab-${selectedGroup.value}`)?.focus())
 }
 
 function close(): void {
@@ -182,9 +175,9 @@ function trapFocus(event: KeyboardEvent): void {
 </script>
 
 <template>
-  <div class="assignment-control dont-print flex min-w-0 items-center gap-2">
+  <div class="dont-print flex min-w-0 items-center gap-2">
     <div
-      class="assignment-display min-w-0 flex-1 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm"
+      class="min-w-0 flex-1 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm"
     >
       <template v-if="needsCompanion">
         <span class="font-medium">{{ primaryLabel() }}</span>
@@ -204,12 +197,7 @@ function trapFocus(event: KeyboardEvent): void {
       class="shrink-0 rounded-md bg-amber-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-amber-700 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2"
       @click="open"
     >
-      <span class="assignment-mobile-names">
-        <span v-if="role === 'bookConductor' || role === 'bookReader'" class="block text-xs">{{ role === 'bookConductor' ? 'Conductor' : 'Lector' }}</span>
-        <span class="block">{{ primaryLabel() || 'Sin asignar' }}</span>
-        <span v-if="needsCompanion" class="block">{{ companionLabel() || 'Sin asignar' }}</span>
-      </span>
-      <span class="assignment-action">{{ hasAssignment ? 'Cambiar' : 'Elegir' }}<span class="assignment-mobile-arrow" aria-hidden="true"> ›</span></span>
+      {{ hasAssignment ? 'Cambiar' : 'Elegir' }}
     </button>
   </div>
 
@@ -325,30 +313,9 @@ function trapFocus(event: KeyboardEvent): void {
 
             <div
               v-else-if="role === 'school' && selectedNeedsCompanion"
-              class="candidate-groups grid grid-cols-1 gap-4 sm:grid-cols-2"
+              class="grid grid-cols-2 gap-4"
             >
-              <div class="col-span-full grid grid-cols-2 gap-2 sm:hidden" role="tablist" aria-label="Grupo de estudiantes">
-                <button
-                  v-for="group in (['M', 'F'] as const)"
-                  :id="`${assignmentControlId(slotKey)}-tab-${group}`"
-                  :key="group"
-                  type="button"
-                  role="tab"
-                  :aria-selected="selectedGroup === group"
-                  :aria-controls="`${assignmentControlId(slotKey)}-group-${group}`"
-                  :tabindex="selectedGroup === group ? 0 : -1"
-                  class="min-h-11 rounded-lg border px-3 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-amber-600"
-                  :class="selectedGroup === group ? 'border-amber-600 bg-amber-50 text-amber-900' : 'border-gray-300 text-gray-700'"
-                  @click="selectedGroup = group"
-                  @keydown.right.prevent="switchGroup(group)"
-                  @keydown.left.prevent="switchGroup(group)"
-                >{{ group === 'M' ? 'Hombres' : 'Mujeres' }}</button>
-              </div>
               <CandidateGroup
-                :id="`${assignmentControlId(slotKey)}-group-M`"
-                role="tabpanel"
-                :aria-labelledby="`${assignmentControlId(slotKey)}-tab-M`"
-                :class="{ 'mobile-group-hidden': selectedGroup !== 'M' }"
                 :candidates="maleCandidates"
                 label="Hombres"
                 tone="blue"
@@ -357,10 +324,6 @@ function trapFocus(event: KeyboardEvent): void {
                 @select="selectPrimary"
               />
               <CandidateGroup
-                :id="`${assignmentControlId(slotKey)}-group-F`"
-                role="tabpanel"
-                :aria-labelledby="`${assignmentControlId(slotKey)}-tab-F`"
-                :class="{ 'mobile-group-hidden': selectedGroup !== 'F' }"
                 :candidates="femaleCandidates"
                 label="Mujeres"
                 tone="pink"
@@ -387,34 +350,26 @@ function trapFocus(event: KeyboardEvent): void {
               No hay estudiantes disponibles del mismo género.
             </p>
             <div v-else class="space-y-2">
-              <div
+              <button
                 v-for="(candidate, index) in companions"
                 :key="candidate.participant.id"
-                class="relative w-full rounded-xl border p-4 text-left transition hover:border-amber-400 hover:bg-amber-50 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                type="button"
+                class="w-full rounded-xl border p-4 text-left transition hover:border-amber-400 hover:bg-amber-50 focus:outline-none focus:ring-2 focus:ring-amber-500"
                 :class="index === 0 && !candidate.intervalWeeksRemaining ? 'border-amber-400 bg-amber-50' : 'border-gray-200 bg-white'"
                 @click="selectCompanion(candidate.participant.id)"
               >
-                <button
-                  type="button"
-                  class="candidate-choice block w-full rounded text-left focus:outline-none focus:ring-2 focus:ring-amber-500"
-                  :aria-label="`Elegir a ${candidate.participant.name}`"
-                  @click.stop="selectCompanion(candidate.participant.id)"
-                >
-                  <span class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="font-semibold text-gray-950">{{ candidate.participant.name }}</span>
-                    <span v-if="index === 0 && !candidate.intervalWeeksRemaining" class="rounded-full bg-amber-200 px-2 py-0.5 text-xs font-bold text-amber-900">
-                      Recomendado
-                    </span>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="font-semibold text-gray-950">{{ candidate.participant.name }}</span>
+                  <span v-if="index === 0 && !candidate.intervalWeeksRemaining" class="rounded-full bg-amber-200 px-2 py-0.5 text-xs font-bold text-amber-900">
+                    Recomendado
                   </span>
-                  <span class="mt-1 block text-sm font-semibold text-amber-800 sm:hidden">Elegir ›</span>
-                </button>
+                </div>
                 <p class="mt-1 text-sm font-medium text-gray-700">{{ togetherHistoryLabel(candidate) }}</p>
                 <p class="mt-0.5 text-xs text-gray-500">
                   <AssignmentWeekTooltip
                     v-if="role === 'school' && candidate.lastAssignment"
                     :assignment="candidate.lastAssignment"
                     :participant-id="candidate.participant.id"
-                    @choose="selectCompanion(candidate.participant.id)"
                   >
                     {{ assignmentHistoryLabel(candidate) }}
                   </AssignmentWeekTooltip>
@@ -423,7 +378,7 @@ function trapFocus(event: KeyboardEvent): void {
                 <p v-if="candidate.intervalWeeksRemaining" class="mt-1 text-xs text-gray-500">
                   Intervalo personal: faltan {{ candidate.intervalWeeksRemaining }} semana(s) para volver a recomendarlo.
                 </p>
-              </div>
+              </button>
             </div>
           </div>
         </div>

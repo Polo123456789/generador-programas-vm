@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue'
+import { computed } from 'vue'
 import type { SanityFinding, SanityRule } from '~/utils/sanity'
 import { SANITY_RULE_LABELS } from '~/utils/sanity'
 import type { ProgramSlot } from '~/utils/programSlots'
@@ -14,8 +14,6 @@ const props = defineProps<{
 const emit = defineEmits<{
   'highlight-assignments': [slotKeys: string[]]
 }>()
-const expanded = ref(false)
-const detailsId = useId()
 const { getParticipantName, participants } = useParticipants()
 const actionsByFinding = computed(() => new Map(props.findings.map(finding => [
   finding.id,
@@ -42,24 +40,18 @@ function unique(values: string[]): string {
 </script>
 
 <template>
-  <section v-if="findings.length" class="sanity-alerts dont-print mx-4 mb-5 rounded-lg border border-amber-300 bg-amber-50 p-4" :class="{ 'is-expanded': expanded }">
-    <div class="sanity-heading mb-3 flex items-start gap-3">
+  <section v-if="findings.length" class="dont-print mx-4 mb-5 rounded-lg border border-amber-300 bg-amber-50 p-4">
+    <div class="mb-3 flex items-start gap-3">
       <span aria-hidden="true" class="text-xl">ⓘ</span>
-      <div class="min-w-0 flex-1">
-        <h2 class="font-bold text-amber-950">
-          <span class="hidden sm:inline">Revisiones sugeridas ({{ findings.length }})</span>
-          <button type="button" class="flex min-h-11 w-full items-center justify-between gap-2 text-left focus-visible:outline-2 focus-visible:outline-amber-800 sm:hidden" :aria-expanded="expanded" :aria-controls="`${detailsId}-description ${detailsId}-groups`" @click="expanded = !expanded">
-            <span>Revisiones sugeridas ({{ findings.length }})</span>
-            <span aria-hidden="true">{{ expanded ? '▴' : '▾' }}</span>
-          </button>
-        </h2>
-        <p :id="`${detailsId}-description`" class="sanity-details text-sm text-amber-900">
+      <div>
+        <h2 class="font-bold text-amber-950">Revisiones sugeridas ({{ findings.length }})</h2>
+        <p class="text-sm text-amber-900">
           Son avisos informativos. No impiden guardar ni modifican el programa.
         </p>
       </div>
     </div>
 
-    <div :id="`${detailsId}-groups`" class="sanity-details space-y-4">
+    <div class="space-y-4">
       <div v-for="[rule, ruleFindings] in groups" :key="rule">
         <h3 class="mb-1 font-semibold text-amber-950">{{ SANITY_RULE_LABELS[rule] }}</h3>
         <ul class="list-disc space-y-1 pl-5 text-sm text-amber-950">
