@@ -68,3 +68,36 @@ de tipos, build y generación. La instalación congelada no incluye `@types/node
 `@types/node` temporalmente en `node_modules` para ejecutar el control; no se modificaron
 `package.json`, `bun.lock` ni la configuración de tipos. `rsync`, ausente en la imagen,
 se ejecutó desde un paquete Debian extraído en `/tmp`, sin modificar el sistema.
+
+## Historial en vista propia
+
+En móvil, «Ver semana» reemplaza la lista dentro del mismo selector, sin abrir
+un segundo diálogo. «Volver a candidatos» y Escape restauran el grupo, la fase,
+el desplazamiento de la lista y el foco en el botón de origen. «Cerrar selector»
+cierra todo sin modificar la asignación. En escritorio se conserva el hover.
+
+El smoke cubre también 430 px y pantallas de 320×568, 390×640 y 640×360,
+con nombres y títulos largos, incluidos textos sin espacios. Comprueba que
+el selector no tenga desbordamiento horizontal, que la lista conserve espacio
+para desplazarse y que cerrar/volver estén dentro del panel y del viewport.
+Las capturas `selector-*.png`, `history-*.png` y `history-*-long.png` permiten
+inspeccionar estas vistas. Estas comprobaciones no corrigen el defecto de los
+avisos por fila documentado arriba.
+
+### Corrección del recorte en navegador móvil
+
+Las pruebas anteriores solo usaban un viewport estrecho y tacto. Ahora los casos
+menores de 640 px usan también `isMobile: true`. Esto reproduce el recorte:
+con 425 px visibles y avisos desbordados, `innerWidth` era 539 px y el panel
+anclado con `inset: 0` medía 515 px, aunque cabía en la emulación de escritorio.
+El smoke actualizado fallaba en la comprobación de ancho antes de la corrección.
+
+El selector móvil ahora ocupa la pantalla completa. Su capa usa `100dvw` y
+`100dvh`, con acciones inferiores en columnas y bloqueo temporal del scroll del
+fondo. El historial conserva su propia vista dentro del selector. Se comprueban
+el tamaño frente al viewport visual, los límites y recepción de pulsaciones de
+cerrar, volver, cancelar y quitar asignación; se añade el ancho de 425 px.
+`results.json` registra los anchos del panel y los viewports visual y de layout.
+Los casos de texto extremo entran por teclado porque el desbordamiento previo
+de los avisos afecta también a la página de fondo; los casos habituales entran
+por tacto. El bloqueo del fondo se restaura al cerrar el selector.

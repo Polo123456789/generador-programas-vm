@@ -12,8 +12,8 @@ const browser = await chromium.launch({
 })
 const errors = []
 const results = []
-async function open(width, storage = fixture.storage, url = base) {
-  const page = await browser.newPage({ viewport: { width, height: 800 }, hasTouch: width < 640 })
+async function open(width, storage = fixture.storage, url = base, height = 800) {
+  const page = await browser.newPage({ viewport: { width, height }, hasTouch: width < 640, isMobile: width < 640 })
   page.on('pageerror', (error) => errors.push(error.message))
   await page.addInitScript((data) => {
     for (const [key, value] of Object.entries(data))
@@ -32,13 +32,44 @@ async function selected(page, name) {
 }
 async function closeHistory(page, trigger, keyboard = false) {
   if (keyboard) await page.keyboard.press('Escape')
-  else await page.locator('dialog').getByRole('button', { name: 'Cerrar', exact: true }).tap()
-  await page.locator('dialog').waitFor({ state: 'detached' })
+  else await page.getByRole('button', { name: '‹ Volver a candidatos', exact: true }).tap()
+  await page.getByRole('button', { name: '‹ Volver a candidatos', exact: true }).waitFor({ state: 'hidden' })
   assert(await trigger.evaluate((element) => element === document.activeElement))
   assert.equal(await page.locator('[role="dialog"]').count(), 1)
 }
+async function assertDialogFits(page) {
+  const panel = page.getByRole('dialog')
+  const viewport = page.viewportSize()
+  const rect = await panel.boundingBox()
+  assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).overflow), 'hidden')
+  assert(rect.x >= 0 && rect.x + rect.width <= viewport.width + 1)
+  assert(rect.y >= 0 && rect.y + rect.height <= viewport.height + 1)
+  assert(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth), 'Dialog must not overflow horizontally')
+  if (viewport.width < 640) {
+    const visual = await page.evaluate(() => ({ width: visualViewport.width, height: visualViewport.height }))
+    assert(Math.abs(rect.width - visual.width) <= 1, 'Mobile panel must use the visual viewport width')
+    assert(Math.abs(rect.height - visual.height) <= 1, 'Mobile panel must fill the screen height')
+  }
+  const scrollArea = panel.locator('ul:visible, div.overscroll-contain:visible')
+  assert.equal(await scrollArea.count(), 1)
+  assert(await scrollArea.evaluate(el => el.clientHeight >= 48), 'List needs visible space to scroll')
+  for (const button of await panel.locator('button:visible').all()) {
+    assert(await button.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), 'Button text must fit')
+  }
+  for (const name of ['Cerrar selector', '‹ Volver a candidatos', 'Cancelar', 'Volver', 'Quitar asignación']) {
+    const button = panel.getByRole('button', { name, exact: true })
+    if (!await button.count()) continue
+    const bounds = await button.boundingBox()
+    assert(bounds.x >= rect.x && bounds.x + bounds.width <= rect.x + rect.width + 1)
+    assert(bounds.y >= rect.y && bounds.y + bounds.height <= rect.y + rect.height + 1)
+    assert(await button.evaluate(el => {
+      const r = el.getBoundingClientRect()
+      return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+    }), `${name} must be visible and receive input`)
+  }
+}
 try {
-  for (const width of [320, 360, 390]) {
+  for (const width of [320, 360, 390, 425, 430]) {
     const page = await open(width)
     const table = page.locator('.weekly-program').first()
     const bounds = await table.boundingBox()
@@ -100,17 +131,26 @@ try {
       .locator('.candidate-choice:visible')
       .first()
       .getAttribute('aria-label')
+    await assertDialogFits(page)
+    const selectorBounds = await page.getByRole('dialog').boundingBox()
     await page.screenshot({ path: `${output}/selector-${width}.png` })
     const trigger = page.getByRole('button', { name: /Ver semana/ }).first()
+    await trigger.scrollIntoViewIfNeeded()
     const underlyingScroll = await page.evaluate(() => scrollY)
+    const list = page.getByRole('dialog').locator('[class*="overflow-y-auto"]').last()
+    const listScroll = await list.evaluate((el) => el.scrollTop)
     await trigger.tap()
-    const sheet = page.locator('dialog')
-    await sheet.waitFor()
+    const sheet = page.getByRole('dialog')
+    await page.getByRole('button', { name: '‹ Volver a candidatos', exact: true }).waitFor()
+    assert.equal(await page.locator('dialog').count(), 0)
+    assert.equal(await page.getByRole('dialog').count(), 1)
+    assert.equal(await page.getByRole('button', { name: /Elegir a/ }).count(), 0)
+    await assertDialogFits(page)
     const sheetBounds = await sheet.boundingBox()
-    assert(sheetBounds.x >= 0 && sheetBounds.x + sheetBounds.width <= width)
-    assert(sheetBounds.y >= 0 && sheetBounds.y + sheetBounds.height <= 800)
+    assert(sheetBounds.x >= 0 && sheetBounds.x + sheetBounds.width <= width + 1)
+    assert(sheetBounds.y >= 0 && sheetBounds.y + sheetBounds.height <= 801)
     assert.equal(await sheet.locator('li').count(), fixture.history.length)
-    assert(await sheet.evaluate((el) => el.scrollHeight > el.clientHeight))
+    assert(await sheet.locator('ul').evaluate((el) => el.scrollHeight > el.clientHeight))
     await page.keyboard.press('Tab')
     assert(await sheet.evaluate((el) => el.contains(document.activeElement)))
     await page.screenshot({ path: `${output}/history-${width}.png` })
@@ -121,6 +161,7 @@ try {
       candidatesBefore,
     )
     assert.equal(await page.evaluate(() => scrollY), underlyingScroll)
+    assert.equal(await list.evaluate((el) => el.scrollTop), listScroll)
     await trigger.focus()
     await page.keyboard.press('Enter')
     await closeHistory(page, trigger)
@@ -138,13 +179,16 @@ try {
     await page
       .getByRole('button', { name: `Elegir a ${fixture.participants[3].name}`, exact: true })
       .tap()
+    await assertDialogFits(page)
     const companionTrigger = page.getByRole('button', { name: /Ver semana/ }).first()
     await companionTrigger.tap()
+    await assertDialogFits(page)
     await closeHistory(page, companionTrigger, true)
     await page
       .getByRole('button', { name: `Elegir a ${fixture.participants[4].name}`, exact: true })
       .tap()
     assert.equal(await page.locator('[role="dialog"]').count(), 0)
+    assert.notEqual(await page.evaluate(() => getComputedStyle(document.documentElement).overflow), 'hidden')
     assert(await pair.evaluate((el) => document.activeElement === el))
     assert.equal(await page.locator('button button').count(), 0)
     await control(page, '0:school:2').tap()
@@ -164,10 +208,46 @@ try {
     results.push({
       width,
       tableWidth: bounds.width,
+      selectorWidth: selectorBounds.width,
+      layoutViewportWidth: await page.evaluate(() => innerWidth),
+      visualViewportWidth: await page.evaluate(() => visualViewport.width),
       collapsedTableTop: collapsedTop,
       expandedTableTop: expandedTop,
       documentWidthWithWarnings: await page.evaluate(() => document.documentElement.scrollWidth),
     })
+    await page.close()
+  }
+  // Short screens and unbroken names/titles must keep navigation reachable.
+  const longContent = structuredClone(fixture.storage)
+  longContent['participants:v2'].forEach(p => { p.name += ' Apellido'.repeat(8) + 'SinEspacios'.repeat(12) })
+  longContent['assignmentHistory:v2'].forEach(a => { a.assignmentTitle += 'TituloSinEspacios'.repeat(15) })
+  for (const [width, height] of [[320, 568], [390, 640], [640, 360]]) {
+    const page = await open(width, longContent, base, height)
+    // Extreme warning text also overflows the underlying page; exercise keyboard entry here.
+    await control(page, '0:school:0').focus()
+    await page.keyboard.press('Enter')
+    if (width < 640) await page.getByRole('tab', { name: 'Mujeres', exact: true }).tap()
+    await assertDialogFits(page)
+    if (width < 640) {
+      const trigger = page.getByRole('button', { name: /Ver semana/ }).last()
+      await trigger.scrollIntoViewIfNeeded()
+      const candidates = page.getByRole('dialog').locator('div.overscroll-contain')
+      const savedScroll = await candidates.evaluate(el => el.scrollTop)
+      assert(savedScroll > 0, 'Exercise returning to a scrolled candidate list')
+      await trigger.tap()
+      const list = page.getByRole('dialog').locator('ul')
+      await list.waitFor()
+      await assertDialogFits(page)
+      await list.evaluate(el => { el.scrollTop = el.scrollHeight })
+      await page.screenshot({ path: `${output}/history-${width}x${height}-long.png` })
+      await closeHistory(page, trigger)
+      assert.equal(await candidates.evaluate(el => el.scrollTop), savedScroll)
+      await assertDialogFits(page)
+    }
+    await page.getByRole('button', { name: /Elegir a/ }).first().click()
+    await assertDialogFits(page)
+    await page.getByRole('button', { name: 'Cerrar selector', exact: true }).click()
+    assert.equal(await page.getByRole('dialog').count(), 0)
     await page.close()
   }
   // Empty group retains both tabs; it never borrows the other group's candidates.
