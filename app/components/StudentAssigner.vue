@@ -201,7 +201,7 @@ function trapFocus(event: KeyboardEvent): void {
       ref="triggerButton"
       type="button"
       :aria-label="triggerAccessibleName()"
-      class="shrink-0 rounded-md bg-amber-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-amber-700 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2"
+      class="shrink-0 rounded-md bg-amber-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-amber-700 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 max-sm:border max-sm:border-gray-300 max-sm:bg-white max-sm:text-inherit max-sm:hover:bg-gray-50 max-sm:focus:ring-gray-400"
       @click="open"
     >
       <span class="assignment-mobile-names">
