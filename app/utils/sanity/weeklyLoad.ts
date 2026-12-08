@@ -1,11 +1,12 @@
 import { getProgramSlots } from '../programSlots'
+import { isWeeklyLoadRole } from './helpers'
 import type { SanityCheck } from './types'
 
 export const checkWeeklyLoad: SanityCheck = ({ program }) => {
   const groups = new Map<string, Array<{ slotKey: string, title: string, week: string }>>()
 
   getProgramSlots(program).forEach((slot) => {
-    if (!slot.participantId || slot.role === 'finalPrayer') return
+    if (!slot.participantId || !isWeeklyLoadRole(slot.role)) return
     const key = `${slot.weekIndex}:${slot.participantId}`
     const assignments = groups.get(key) ?? []
     assignments.push({ slotKey: slot.key, title: slot.assignmentTitle, week: slot.weekDate })

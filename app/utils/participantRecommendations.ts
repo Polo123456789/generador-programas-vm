@@ -3,6 +3,7 @@ import type {
   Participant,
   ParticipantRole,
 } from './participants'
+import { isWeeklyLoadRole } from './sanity/helpers'
 import { isParticipantEligible } from './participants'
 import { inferWeekCalendarOrder, parseWeekStart } from './weekDates'
 
@@ -56,7 +57,7 @@ export function rankParticipants({
       const lastAssignment = latestAssignment(relevantHistory, participant.id, role, target) ?? null
       return {
         participant,
-        assignedThisWeek: relevantHistory.some(record => record.participantIds.includes(participant.id) && effectiveOffset(record, target) === 0),
+        assignedThisWeek: relevantHistory.some(record => isWeeklyLoadRole(record.assignmentRole) && record.participantIds.includes(participant.id) && effectiveOffset(record, target) === 0),
         lastAssignment,
         lastAssignmentDate: lastAssignment?.weekDate ?? null,
         lastTimeTogether: null,
@@ -104,7 +105,7 @@ export function rankPartners({
       const lastAssignment = latestAssignment(relevantHistory, participant.id, role, target) ?? null
       return {
         participant,
-        assignedThisWeek: relevantHistory.some(record => record.participantIds.includes(participant.id) && effectiveOffset(record, target) === 0),
+        assignedThisWeek: relevantHistory.some(record => isWeeklyLoadRole(record.assignmentRole) && record.participantIds.includes(participant.id) && effectiveOffset(record, target) === 0),
         lastAssignment,
         lastAssignmentDate: lastAssignment?.weekDate ?? null,
         lastTimeTogether: latestPairAssignment(relevantHistory, primaryId, participant.id, target)?.weekDate ?? null,
@@ -133,6 +134,7 @@ export function rankPartners({
     })
 }
 
+// TODO (siguiente versión): si elegir al candidato generaría un aviso, mostrarlo al final con una nota.
 function compareWeeklyAssignment(left: ParticipantRecommendation, right: ParticipantRecommendation): number {
   return Number(left.assignedThisWeek) - Number(right.assignedThisWeek)
 }

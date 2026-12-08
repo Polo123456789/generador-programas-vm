@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import type { AssignmentHistoryRecord, Participant } from '../app/utils/participants'
 import { PARTICIPANT_ROLES } from '../app/utils/participants'
+import { buildProgramHistory } from '../app/utils/history'
+import type { MeetingProgram } from '../app/utils/assignments'
 import { rankParticipants, rankPartners } from '../app/utils/participantRecommendations'
 
 const participants: Participant[] = [
@@ -11,6 +13,46 @@ const participants: Participant[] = [
 ]
 
 describe('participant recommendations', () => {
+  test('prayer alone does not demote or annotate; a counted assignment still does, including in combination', () => {
+    const target = Date.UTC(2026, 8, 7)
+    const people = participants.map(p => ({ ...p, gender: 'M' as const, eligibleRoles: PARTICIPANT_ROLES }))
+    const context = {
+      participants: people, role: 'gems' as const,
+      targetWeekDate: '7-13 De Septiembre', targetCalendarOrder: target,
+      history: [calendarHistory('prayer', ['ana'], target, 'finalPrayer', '7-13 De Septiembre')],
+    }
+    for (const rank of [() => rankParticipants(context), () => rankPartners({ ...context, primaryId: 'diego' })]) {
+      expect(rank()[0]).toMatchObject({ participant: { id: 'ana' }, assignedThisWeek: false })
+      expect(rank().every(c => !c.assignedThisWeek)).toBe(true)
+    }
+    context.history.push(calendarHistory('reading', ['ana'], target, 'reading', '7-13 De Septiembre'))
+    expect(rankParticipants(context).at(-1)).toMatchObject({ participant: { id: 'ana' }, assignedThisWeek: true })
+    for (const priority of ['timeTogether', 'assignment'] as const) {
+      expect(rankPartners({ ...context, primaryId: 'diego' }, priority).at(-1))
+        .toMatchObject({ participant: { id: 'ana' }, assignedThisWeek: true })
+    }
+  })
+
+  test('shared program history omits cancelled weeks and book roles hidden during a visit', () => {
+    const program: MeetingProgram = {
+      id: 'p', createdAt: 1, calendarYear: 2026,
+      weeks: [{
+        date: '7-13 De Septiembre', songs: [1, 2, 3], assignedReading: 'Texto', presidentId: null,
+        treasures: { title: 'Tesoros', duration: 10, participantId: null },
+        gems: { title: 'Perlas', duration: 10, participantId: null },
+        reading: { title: 'Lectura', duration: 4, participantId: null },
+        school: [], livingSpeeches: [], finalPrayerId: 'ana', bookConductorId: 'ana', bookReaderId: 'beatriz',
+        meetingException: { type: 'circuitOverseerVisit', serviceTalkSpeaker: '' },
+      }],
+    }
+    const rank = () => rankParticipants({ participants, history: buildProgramHistory(program), role: 'school', targetWeekDate: program.weeks[0]!.date, targetCalendarOrder: Date.UTC(2026, 8, 7) })
+    expect(rank().every(c => !c.assignedThisWeek)).toBe(true)
+    delete program.weeks[0]!.meetingException
+    expect(rank().find(c => c.participant.id === 'ana')?.assignedThisWeek).toBe(true)
+    program.weeks[0]!.meetingException = { type: 'cancelled' }
+    expect(rank().every(c => !c.assignedThisWeek)).toBe(true)
+  })
+
   test('stably puts every already-assigned candidate last across roles and both partner priorities', () => {
     const target = Date.UTC(2026, 8, 7)
     const context = {

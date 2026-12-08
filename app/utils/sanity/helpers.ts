@@ -1,4 +1,4 @@
-import type { Participant } from '../participants'
+import type { AssignmentHistoryRecord, Participant } from '../participants'
 import { isParticipantEligible } from '../participants'
 import type { ProgramSlot } from '../programSlots'
 
@@ -23,4 +23,9 @@ export function getEligibleForSlot(slot: ProgramSlot, participants: Participant[
     if (!partner) return true
     return participant.id !== partner.id && participant.gender === partner.gender
   })
+}
+
+// Shared role exclusion for duplicate weekly assignments and candidate ordering.
+export function isWeeklyLoadRole(role: AssignmentHistoryRecord['assignmentRole']): boolean {
+  return role !== 'finalPrayer'
 }
