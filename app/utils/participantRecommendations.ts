@@ -11,6 +11,7 @@ export interface ParticipantRecommendation {
   lastAssignment: AssignmentHistoryRecord | null
   lastAssignmentDate: string | null
   lastTimeTogether: string | null
+  assignedThisWeek: boolean
   intervalWeeksRemaining: number
 }
 
@@ -55,6 +56,7 @@ export function rankParticipants({
       const lastAssignment = latestAssignment(relevantHistory, participant.id, role, target) ?? null
       return {
         participant,
+        assignedThisWeek: relevantHistory.some(record => record.participantIds.includes(participant.id) && effectiveOffset(record, target) === 0),
         lastAssignment,
         lastAssignmentDate: lastAssignment?.weekDate ?? null,
         lastTimeTogether: null,
@@ -62,7 +64,7 @@ export function rankParticipants({
       }
     })
     .sort((left, right) => (
-      compareInterval(left, right) || compareHistoryDates(
+      compareWeeklyAssignment(left, right) || compareInterval(left, right) || compareHistoryDates(
         latestAssignment(relevantHistory, left.participant.id, role, target),
         latestAssignment(relevantHistory, right.participant.id, role, target),
         target,
@@ -102,6 +104,7 @@ export function rankPartners({
       const lastAssignment = latestAssignment(relevantHistory, participant.id, role, target) ?? null
       return {
         participant,
+        assignedThisWeek: relevantHistory.some(record => record.participantIds.includes(participant.id) && effectiveOffset(record, target) === 0),
         lastAssignment,
         lastAssignmentDate: lastAssignment?.weekDate ?? null,
         lastTimeTogether: latestPairAssignment(relevantHistory, primaryId, participant.id, target)?.weekDate ?? null,
@@ -109,6 +112,8 @@ export function rankPartners({
       }
     })
     .sort((left, right) => {
+      const weeklyComparison = compareWeeklyAssignment(left, right)
+      if (weeklyComparison) return weeklyComparison
       const intervalComparison = compareInterval(left, right)
       if (intervalComparison) return intervalComparison
       const pairComparison = compareHistoryDates(
@@ -126,6 +131,10 @@ export function rankPartners({
         ? pairComparison || assignmentComparison || compareNames(left.participant, right.participant)
         : assignmentComparison || pairComparison || compareNames(left.participant, right.participant)
     })
+}
+
+function compareWeeklyAssignment(left: ParticipantRecommendation, right: ParticipantRecommendation): number {
+  return Number(left.assignedThisWeek) - Number(right.assignedThisWeek)
 }
 
 function compareInterval(left: ParticipantRecommendation, right: ParticipantRecommendation): number {
@@ -217,7 +226,8 @@ function historyBeforeTarget(history: AssignmentHistoryRecord[], target: Ranking
       target.targetProgramId
       && target.targetSlotKey
       && record.programId === target.targetProgramId
-      && record.slotKey === target.targetSlotKey
+      && record.slotKey?.replace(/(:school:\d+):(conductor|student)$/, '$1')
+        === target.targetSlotKey.replace(/(:school:\d+):(conductor|student)$/, '$1')
     ) return false
 
     if (

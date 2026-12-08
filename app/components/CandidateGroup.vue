@@ -69,6 +69,9 @@ function historyLabel(candidate: ParticipantRecommendation): string {
           </AssignmentWeekTooltip>
           <template v-else>{{ historyLabel(candidate) }}</template>
         </p>
+        <p v-if="candidate.assignedThisWeek" class="mt-1 text-xs text-gray-500">
+          Ya tiene una asignación esta semana
+        </p>
         <p v-if="candidate.intervalWeeksRemaining" class="mt-1 text-xs text-gray-500">
           Intervalo personal: faltan {{ candidate.intervalWeeksRemaining }} semana(s) para volver a recomendarlo.
         </p>

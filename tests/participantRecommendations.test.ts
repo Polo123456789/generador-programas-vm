@@ -11,6 +11,40 @@ const participants: Participant[] = [
 ]
 
 describe('participant recommendations', () => {
+  test('stably puts every already-assigned candidate last across roles and both partner priorities', () => {
+    const target = Date.UTC(2026, 8, 7)
+    const context = {
+      participants,
+      role: 'school' as const,
+      targetWeekDate: '7-13 De Septiembre',
+      targetCalendarOrder: target,
+      history: [calendarHistory('busy', ['ana', 'carla'], target, 'reading', '7-13 De Septiembre')],
+    }
+    expect(rankParticipants(context).map(c => [c.participant.id, c.assignedThisWeek]))
+      .toEqual([['beatriz', false], ['diego', false], ['ana', true], ['carla', true]])
+    for (const priority of ['timeTogether', 'assignment'] as const) {
+      expect(rankPartners({ ...context, primaryId: 'diego', participants: participants.map(p => ({ ...p, gender: 'M' as const })) }, priority)
+        .map(c => [c.participant.id, c.assignedThisWeek]))
+        .toEqual([['beatriz', false], ['ana', true], ['carla', true]])
+    }
+  })
+
+  test('excludes the edited slot and future years but detects a different assignment in the same week', () => {
+    const target = Date.UTC(2026, 8, 7)
+    const own = { ...calendarHistory('own', ['ana'], target, 'school', '7-13 De Septiembre'), programId: 'p', slotKey: '0:school:0' }
+    const context = {
+      participants, role: 'school' as const, targetWeekDate: '7-13 De Septiembre',
+      targetCalendarOrder: target, targetProgramId: 'p', targetSlotKey: '0:school:0',
+      history: [own, calendarHistory('next-year', ['beatriz'], Date.UTC(2027, 8, 7), 'school', '7-13 De Septiembre')],
+    }
+    expect(rankParticipants(context).every(c => !c.assignedThisWeek)).toBe(true)
+    expect(rankPartners({ ...context, primaryId: 'beatriz' }).every(c => !c.assignedThisWeek)).toBe(true)
+    own.slotKey = '0:school:0:conductor'
+    expect(rankParticipants(context).every(c => !c.assignedThisWeek)).toBe(true)
+    own.slotKey = '0:school:1'
+    expect(rankParticipants(context).find(c => c.participant.id === 'ana')?.assignedThisWeek).toBe(true)
+  })
+
   test('demotes only the configured participant until the exact interval is reached', () => {
     const configured = { ...participant('ana', 'Ana', 'F'), minAssignmentIntervalWeeks: 4 }
     const context = {
