@@ -40,7 +40,7 @@ function historyLabel(candidate: ParticipantRecommendation): string {
         v-for="(candidate, index) in candidates"
         :key="candidate.participant.id"
         class="relative min-w-0 w-full rounded-xl border p-4 text-left transition hover:border-amber-400 hover:bg-amber-50 focus:outline-none focus:ring-2 focus:ring-amber-500"
-        :class="index === 0 && !candidate.intervalWeeksRemaining ? 'border-amber-400 bg-amber-50' : 'border-gray-200 bg-white'"
+        :class="index === 0 && !candidate.intervalWeeksRemaining && !candidate.selectionWarnings?.length ? 'border-amber-400 bg-amber-50' : 'border-gray-200 bg-white'"
         @click="emit('select', candidate.participant.id)"
       >
         <button
@@ -51,7 +51,7 @@ function historyLabel(candidate: ParticipantRecommendation): string {
         >
           <span class="flex flex-wrap items-center justify-between gap-2 max-sm:flex-col max-sm:items-start">
             <span class="font-semibold text-gray-950">{{ candidate.participant.name }}</span>
-            <span v-if="index === 0 && !candidate.intervalWeeksRemaining" class="rounded-full bg-amber-200 px-2 py-0.5 text-xs font-bold text-amber-900">
+            <span v-if="index === 0 && !candidate.intervalWeeksRemaining && !candidate.selectionWarnings?.length" class="rounded-full bg-amber-200 px-2 py-0.5 text-xs font-bold text-amber-900">
               Recomendado
             </span>
           </span>
@@ -69,8 +69,8 @@ function historyLabel(candidate: ParticipantRecommendation): string {
           </AssignmentWeekTooltip>
           <template v-else>{{ historyLabel(candidate) }}</template>
         </p>
-        <p v-if="candidate.assignedThisWeek" class="mt-1 text-xs text-gray-500">
-          Ya tiene una asignación esta semana
+        <p v-if="candidate.selectionWarnings?.length || (candidate.selectionWarnings === undefined && candidate.assignedThisWeek)" class="mt-1 text-xs text-gray-500">
+          {{ candidate.selectionWarnings?.join(' ') || 'Ya tiene una asignación esta semana' }}
         </p>
         <p v-if="candidate.intervalWeeksRemaining" class="mt-1 text-xs text-gray-500">
           Intervalo personal: faltan {{ candidate.intervalWeeksRemaining }} semana(s) para volver a recomendarlo.

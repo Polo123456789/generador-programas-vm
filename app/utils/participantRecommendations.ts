@@ -3,6 +3,8 @@ import type {
   Participant,
   ParticipantRole,
 } from './participants'
+import { createCandidateWarningPreview } from './candidateWarnings'
+import type { CandidateWarningContext } from './candidateWarnings'
 import { isWeeklyLoadRole } from './sanity/helpers'
 import { isParticipantEligible } from './participants'
 import { inferWeekCalendarOrder, parseWeekStart } from './weekDates'
@@ -12,6 +14,7 @@ export interface ParticipantRecommendation {
   lastAssignment: AssignmentHistoryRecord | null
   lastAssignmentDate: string | null
   lastTimeTogether: string | null
+  selectionWarnings?: string[]
   assignedThisWeek: boolean
   intervalWeeksRemaining: number
 }
@@ -27,6 +30,7 @@ interface RecommendationContext {
   targetCalendarOrder?: number
   targetChronologicalOrder?: number
   targetSlotKey?: string
+  warningContext?: CandidateWarningContext
 }
 
 interface PartnerRecommendationContext extends RecommendationContext {
@@ -42,6 +46,7 @@ export function rankParticipants({
   targetCalendarOrder,
   targetChronologicalOrder,
   targetSlotKey,
+  warningContext,
 }: RecommendationContext): ParticipantRecommendation[] {
   const target: RankingTarget = {
     weekDate: targetWeekDate,
@@ -50,6 +55,7 @@ export function rankParticipants({
     targetChronologicalOrder,
     targetSlotKey,
   }
+  const preview = warningContext ? createCandidateWarningPreview(warningContext, participants) : undefined
   const relevantHistory = historyBeforeTarget(history, target)
   return participants
     .filter(participant => isParticipantEligible(participant, role))
@@ -57,6 +63,7 @@ export function rankParticipants({
       const lastAssignment = latestAssignment(relevantHistory, participant.id, role, target) ?? null
       return {
         participant,
+        selectionWarnings: preview?.(participant.id),
         assignedThisWeek: relevantHistory.some(record => isWeeklyLoadRole(record.assignmentRole) && record.participantIds.includes(participant.id) && effectiveOffset(record, target) === 0),
         lastAssignment,
         lastAssignmentDate: lastAssignment?.weekDate ?? null,
@@ -71,6 +78,7 @@ export function rankParticipants({
         target,
       ) || compareNames(left.participant, right.participant)
     ))
+    .sort(compareSelectionWarnings)
 }
 
 export function rankPartners({
@@ -83,6 +91,7 @@ export function rankPartners({
   targetCalendarOrder,
   targetChronologicalOrder,
   targetSlotKey,
+  warningContext,
 }: PartnerRecommendationContext, priority: PartnerRankingPriority = 'timeTogether'): ParticipantRecommendation[] {
   const primary = participants.find(participant => participant.id === primaryId)
   if (!primary) return []
@@ -93,6 +102,7 @@ export function rankPartners({
     targetChronologicalOrder,
     targetSlotKey,
   }
+  const preview = warningContext ? createCandidateWarningPreview(warningContext, participants) : undefined
   const relevantHistory = historyBeforeTarget(history, target)
 
   return participants
@@ -105,6 +115,7 @@ export function rankPartners({
       const lastAssignment = latestAssignment(relevantHistory, participant.id, role, target) ?? null
       return {
         participant,
+        selectionWarnings: preview?.(participant.id),
         assignedThisWeek: relevantHistory.some(record => isWeeklyLoadRole(record.assignmentRole) && record.participantIds.includes(participant.id) && effectiveOffset(record, target) === 0),
         lastAssignment,
         lastAssignmentDate: lastAssignment?.weekDate ?? null,
@@ -132,11 +143,16 @@ export function rankPartners({
         ? pairComparison || assignmentComparison || compareNames(left.participant, right.participant)
         : assignmentComparison || pairComparison || compareNames(left.participant, right.participant)
     })
+    .sort(compareSelectionWarnings)
 }
 
-// TODO (siguiente versión): si elegir al candidato generaría un aviso, mostrarlo al final con una nota.
 function compareWeeklyAssignment(left: ParticipantRecommendation, right: ParticipantRecommendation): number {
   return Number(left.assignedThisWeek) - Number(right.assignedThisWeek)
+}
+
+// Stable partition after all existing ranking criteria have run.
+function compareSelectionWarnings(left: ParticipantRecommendation, right: ParticipantRecommendation): number {
+  return Number(Boolean(left.selectionWarnings?.length)) - Number(Boolean(right.selectionWarnings?.length))
 }
 
 function compareInterval(left: ParticipantRecommendation, right: ParticipantRecommendation): number {
