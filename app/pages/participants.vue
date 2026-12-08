@@ -171,9 +171,9 @@ function cancelRename(): void {
 </script>
 
 <template>
-  <main class="container p-4">
+  <main class="participants-page container p-4 max-sm:[overflow-wrap:anywhere]">
     <div class="dont-print mb-6">
-      <div class="mb-4 flex items-center justify-between">
+      <div class="mb-4 flex items-center justify-between gap-3 max-sm:flex-col max-sm:items-stretch">
         <h1 class="text-2xl font-bold">Gestión de Participantes</h1>
         <NuxtLink to="/" class="rounded bg-gray-600 px-4 py-2 text-white hover:bg-gray-700">
           Volver al Programa
@@ -215,7 +215,7 @@ function cancelRename(): void {
           <p class="my-2 font-medium text-amber-900">
             Restaurar reemplazará todos los datos actuales. Nada se modifica hasta confirmar aquí.
           </p>
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
             <Button @click="restorePendingBackup">Confirmar restauración</Button>
             <button type="button" class="rounded border border-gray-400 px-4 py-2" @click="cancelPendingBackup">
               Cancelar
@@ -233,7 +233,7 @@ function cancelRename(): void {
       <section class="mb-6 rounded-lg bg-gray-50 p-4">
         <h2 class="mb-3 text-lg font-semibold">Añadir participante</h2>
         <div class="flex flex-wrap items-end gap-3">
-          <div class="min-w-64 flex-1">
+          <div class="min-w-0 basis-64 flex-1">
             <label for="new-participant-name" class="mb-1 block text-sm font-medium">Nombre</label>
             <input
               id="new-participant-name"
@@ -254,7 +254,7 @@ function cancelRename(): void {
           <Button @click="handleAddParticipant">Añadir</Button>
         </div>
 
-        <div v-if="newParticipantGender === 'M'" class="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <div v-if="newParticipantGender === 'M'" class="mt-3 grid gap-2 max-sm:gap-0 sm:grid-cols-2 lg:grid-cols-3">
           <label v-for="role in PARTICIPANT_ROLES" :key="role" class="flex items-center gap-2 text-sm">
             <input
               type="checkbox"
@@ -281,17 +281,18 @@ function cancelRename(): void {
           <article
             v-for="participant in sortedParticipants"
             :key="participant.id"
-            class="rounded border p-4"
+            class="min-w-0 rounded border p-4"
             :class="participant.hidden ? 'bg-gray-100 text-gray-500' : 'bg-white'"
           >
             <div class="flex flex-wrap items-start justify-between gap-3">
-              <div>
+              <div class="min-w-0 max-w-full" :class="{ 'max-sm:w-full': editingParticipantId === participant.id }">
                 <template v-if="editingParticipantId === participant.id">
+                  <p class="mb-2 font-semibold sm:hidden">{{ participant.name }}</p>
                   <div class="flex flex-wrap gap-2">
                     <input
                       v-model="editingParticipantName"
                       :aria-label="`Nuevo nombre para ${participant.name}`"
-                      class="rounded border px-2 py-1"
+                      class="min-w-0 max-w-full rounded border px-2 py-1 max-sm:w-full"
                       type="text"
                       @keyup.enter="saveRename"
                     >
@@ -312,7 +313,7 @@ function cancelRename(): void {
                   Última asignación: {{ getLastAssignmentDate(participant.id) ?? 'Nunca' }}
                 </p>
               </div>
-              <div class="flex gap-2">
+              <div v-if="editingParticipantId !== participant.id" class="flex flex-wrap gap-2">
                 <button
                   type="button"
                   class="rounded border border-gray-400 px-3 py-1 text-sm"
@@ -331,7 +332,7 @@ function cancelRename(): void {
               </div>
             </div>
 
-            <div v-if="participant.gender === 'M'" class="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            <div v-if="participant.gender === 'M'" class="mt-3 grid gap-2 max-sm:gap-0 sm:grid-cols-2 lg:grid-cols-3">
               <label v-for="role in PARTICIPANT_ROLES" :key="role" class="flex items-center gap-2 text-sm">
                 <input
                   type="checkbox"

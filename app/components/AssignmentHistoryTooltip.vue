@@ -15,6 +15,7 @@ const { assignmentHistory, getParticipantName } = useParticipants()
 const tooltipId = useId()
 const trigger = ref<HTMLElement | null>(null)
 const isOpen = ref(false)
+const mobileOpen = ref(false)
 const tooltipPosition = ref<Record<string, string>>({})
 let openTimer: ReturnType<typeof setTimeout> | null = null
 let closeTimer: ReturnType<typeof setTimeout> | null = null
@@ -37,6 +38,7 @@ function participantNames(assignment: AssignmentHistoryRecord): string {
 }
 
 function scheduleOpen(): void {
+  if (window.matchMedia('(max-width: 639px)').matches) return
   cancelClose()
   if (isOpen.value || openTimer) return
   openTimer = setTimeout(() => {
@@ -102,7 +104,7 @@ onBeforeUnmount(() => {
     ref="trigger"
     tabindex="0"
     :aria-describedby="isOpen ? tooltipId : undefined"
-    class="cursor-help border-b border-dotted border-gray-400 print:border-0"
+    class="cursor-help border-b border-dotted border-gray-400 print:border-0 max-sm:hidden print:inline"
     @mouseenter="scheduleOpen"
     @mouseleave="scheduleClose"
     @focus="scheduleOpen"
@@ -111,6 +113,19 @@ onBeforeUnmount(() => {
   >
     <slot />
   </span>
+
+  <button type="button" class="cursor-help border-b border-dotted border-gray-400 text-left sm:hidden print:hidden" :aria-label="`Ver historial: ${PARTICIPANT_ROLE_LABELS[role]}`" @click="mobileOpen = true">
+    <slot />
+  </button>
+  <MobileDetailDialog v-if="mobileOpen" :title="PARTICIPANT_ROLE_LABELS[role]" subtitle="Historial de asignación" @close="mobileOpen = false">
+    <ol v-if="records.length" class="space-y-4">
+      <li v-for="record in records" :key="record.id" class="border-b border-gray-200 pb-3">
+        <time class="text-sm text-gray-600">{{ historyDate(record) }}</time>
+        <p class="mt-1 font-medium">{{ participantNames(record) }}</p>
+      </li>
+    </ol>
+    <p v-else class="text-sm text-gray-600">No hay participaciones anteriores registradas.</p>
+  </MobileDetailDialog>
 
   <Teleport to="body">
     <aside

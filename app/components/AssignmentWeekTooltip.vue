@@ -9,6 +9,10 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+const emit = defineEmits<{
+  choose: []
+  preview: [assignment: AssignmentHistoryRecord, participantId: string, trigger: HTMLButtonElement]
+}>()
 const { assignmentHistory, getParticipantName } = useParticipants()
 const trigger = ref<HTMLElement | null>(null)
 const isOpen = ref(false)
@@ -26,7 +30,19 @@ function participantNames(assignment: AssignmentHistoryRecord): string {
     .join(' / ')
 }
 
+function openHistory(event: MouseEvent): void {
+  cancelOpen()
+  cancelClose()
+  isOpen.value = false
+  emit('preview', props.assignment, props.participantId, event.currentTarget as HTMLButtonElement)
+}
+
+function chooseOnDesktop(): void {
+  if (!window.matchMedia('(max-width: 639px)').matches) emit('choose')
+}
+
 function scheduleOpen(): void {
+  if (window.matchMedia('(max-width: 639px)').matches) return
   cancelClose()
   if (isOpen.value || openTimer) return
   openTimer = setTimeout(() => {
@@ -90,12 +106,19 @@ onBeforeUnmount(() => {
 <template>
   <span
     ref="trigger"
-    class="cursor-help border-b border-dotted border-gray-400"
+    class="relative z-10 cursor-help border-b border-dotted border-gray-400 max-sm:border-0"
+    @click.stop="chooseOnDesktop"
     @mouseenter="scheduleOpen"
     @mouseleave="scheduleClose"
   >
     <slot />
   </span>
+  <button
+    type="button"
+    class="relative z-10 mt-2 block min-h-11 rounded-md border border-gray-300 px-3 py-2 text-sm font-semibold text-amber-800 focus-visible:outline-2 focus-visible:outline-amber-600 sm:hidden"
+    :aria-label="`Ver semana: ${assignment.weekDate}`"
+    @click.stop="openHistory"
+  >Ver semana</button>
 
   <Teleport to="body">
     <aside

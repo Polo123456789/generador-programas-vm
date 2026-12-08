@@ -54,3 +54,72 @@ body {
         padding: 0;
     }
 }
+
+/* Keep the existing table and controls in desktop and printed programs. */
+.assignment-mobile-names, .assignment-mobile-arrow { display: none; }
+
+@media screen and (max-width: 639px) {
+    .container { width: 100%; max-width: 100%; }
+    .container > .dont-break { padding-inline: 1rem; }
+    .weekly-program, .weekly-program tbody, .weekly-program tr, .weekly-program td {
+        display: block;
+        width: 100%;
+        min-width: 0;
+    }
+    .weekly-program tr { padding-bottom: .75rem; }
+    .weekly-program td { text-align: left; white-space: normal; overflow-wrap: anywhere; }
+    .weekly-program td > .flex { flex-wrap: wrap; }
+    .weekly-program td:has(.assignment-control) { padding-top: .25rem; }
+    .assignment-control { width: 100%; }
+    .assignment-display { display: none; }
+    .assignment-control > button {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .75rem;
+        width: 100%;
+        min-height: 44px;
+        white-space: normal;
+        text-align: left;
+    }
+    .assignment-mobile-names { display: block; min-width: 0; overflow-wrap: anywhere; }
+    .assignment-action { flex-shrink: 0; }
+    .assignment-mobile-arrow { display: inline; }
+    .mobile-group-hidden { display: none; }
+}
+
+@media screen and (max-width: 639px) {
+    .sanity-alerts:not(.is-expanded) .sanity-details { display: none; }
+    .sanity-alerts:not(.is-expanded) .sanity-heading { margin-bottom: 0; }
+}
+
+@media screen and (max-width: 639px) {
+    .school-summary, .school-summary thead, .school-summary tbody { display: block; }
+    .school-summary tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .school-summary td, .school-summary th { min-width: 0; overflow-wrap: anywhere; }
+    .school-summary td:first-child, .school-summary th, .school-summary td[colspan] { grid-column: 1 / -1; }
+    .participants-page button, .participants-page select { min-height: 44px; }
+    .participants-page label:has(input[type="checkbox"]) { min-height: 44px; }
+}
+
+@media screen and (max-width: 639px) {
+    .weekly-program td.assignment-description {
+        display: grid;
+        grid-template-columns: .75rem minmax(0, 1fr) auto;
+        align-items: start;
+        column-gap: .25rem;
+    }
+    .assignment-title-text { min-width: 0; }
+    .assignment-title-text > button {
+        display: block;
+        width: 100%;
+        border-bottom: 0;
+        text-decoration: underline dotted #9ca3af;
+        text-underline-offset: 3px;
+    }
+    .school-summary td { padding: .25rem .5rem; }
+}
+
+@media screen and (max-width: 639px) {
+    .program-toolbar > button { min-width: 0; min-height: 44px; padding-inline: .5rem; }
+}
