@@ -14,6 +14,7 @@ template.school = [{ title: 'Conversación ficticia', duration: 3, conductorId: 
 const previous = structuredClone(template)
 const current = structuredClone(template)
 previous.gems.participantId = 'm1'
+previous.school[0].title = 'Otra conversación anterior'
 previous.school[0].conductorId = 'm1'
 previous.school[0].studentId = 'm2'
 current.date = '14-20 De Diciembre'

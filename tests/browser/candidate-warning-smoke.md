@@ -24,7 +24,7 @@ La primera fase de una parte de dos estudiantes simula al conductor sin acompañ
 Los avisos dependientes de la pareja se calculan cuando se elige al acompañante, usando
 el conductor seleccionado. No se adivina la siguiente elección.
 
-Validado con 84 tests y 193 aserciones, ESLint, typecheck, build y generación. La verificación
+Validado con 85 tests y 195 aserciones, ESLint, typecheck, build y generación. La verificación
 de tipos utiliza `@types/node` temporal por la dependencia ausente del repositorio; no se
 cambian manifiestos. No se validaron datos reales de Pablo ni producción: esta rama es para
 revisión y no se despliega.

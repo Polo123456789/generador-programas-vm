@@ -59,15 +59,23 @@ export function createCandidateWarningPreview(
     else return []
 
     const afterSlots = getProgramSlots(copy)
+    // Choosing a companion commits the staged conductor too, so include new warnings
+    // caused by that conductor in this same assignment, never unrelated people.
+    const affected = new Set([participantId, ...(primaryId ? [primaryId] : [])])
     return [...new Set(runSanityChecks({ program: copy, participants }).filter((finding) => {
-      if (!finding.participantIds.includes(participantId) || existing.has(fingerprint(finding))) return false
+      if (!finding.participantIds.some(id => affected.has(id)) || existing.has(fingerprint(finding))) return false
       if (finding.slotKeys.length) return finding.slotKeys.some(slot => assignmentKey(slot) === key)
       // Global frequency checks have no slot keys. Ignore existing/improving warnings.
       const prior = baseline.some(before => before.id === finding.id)
       if (!prior) return true
       return finding.rule === 'highFrequency'
-        && afterSlots.filter(slot => slot.participantId === participantId).length
-          > slots.filter(slot => slot.participantId === participantId).length
-    }).map(finding => `${SANITY_RULE_LABELS[finding.rule]}: ${finding.reason}`))]
+        && finding.participantIds.some(id => affected.has(id)
+          && afterSlots.filter(slot => slot.participantId === id).length
+            > slots.filter(slot => slot.participantId === id).length)
+    }).map((finding) => {
+      const subject = finding.participantIds.includes(participantId) ? ''
+        : `${participants.find(person => person.id === primaryId)?.name ?? primaryId}: `
+      return `${subject}${SANITY_RULE_LABELS[finding.rule]}: ${finding.reason}`
+    }))]
   }
 }

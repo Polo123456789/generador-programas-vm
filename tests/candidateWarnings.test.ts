@@ -70,6 +70,7 @@ describe('candidate warning preview', () => {
 
   test('primary selection clears the previous companion; companion selection simulates the chosen primary', () => {
     const p = program()
+    p.weeks[0]!.school[0]!.title = 'Parte anterior diferente'
     p.weeks[0]!.school[0]!.conductorId = 'a'
     p.weeks[0]!.school[0]!.studentId = 'b'
     p.weeks[1]!.school[0]!.conductorId = 'c'
@@ -85,6 +86,17 @@ describe('candidate warning preview', () => {
     const ranked = rankPartners({ ...ranking(p, '1:school:0', 'a'), primaryId: 'a' })
     expect(ranked.at(-1)?.participant.id).toBe('b')
     expect(ranked.at(-1)?.selectionWarnings?.some(note => note.startsWith('Pareja repetida'))).toBe(true)
+  })
+
+  test('companion choice includes new warnings from the staged conductor in this slot, with a clear subject', () => {
+    const p = program()
+    p.weeks[0]!.school[0]!.conductorId = 'a'
+    p.weeks[1]!.presidentId = 'c'
+    p.weeks[1]!.reading.participantId = 'c'
+    const notes = preview(p, '1:school:0', 'a', true)('b')
+    expect(notes).toEqual(['A: Misma asignación en semanas consecutivas: Recibió Conversación en dos semanas consecutivas.'])
+    p.weeks[1]!.school[0]!.conductorId = 'a'
+    expect(preview(p, '1:school:0', 'a', true)('b')).toEqual([])
   })
 
   test('stable partition preserves prior order within safe and warning groups and eligibility', () => {
