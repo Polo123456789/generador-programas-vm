@@ -278,7 +278,8 @@ function trapFocus(event: KeyboardEvent): void {
           <div class="flex items-start justify-between gap-4">
             <div class="min-w-0 flex-1 [overflow-wrap:anywhere]">
               <p class="text-sm font-semibold text-amber-700">{{ assignmentTitle }} · {{ weekDate }}</p>
-              <h2 id="student-assigner-title" class="mt-1 text-xl font-bold text-gray-950">{{ modalTitle }}</h2>
+              <h2 id="student-assigner-title" class="mt-1 text-xl font-bold text-gray-950"><span class="sm:hidden">{{ phase === 'companion' ? 'Elige al acompañante' : modalTitle }}</span><span class="hidden sm:inline">{{ modalTitle }}</span></h2>
+              <p v-if="phase === 'companion'" class="mt-1 text-sm font-medium text-gray-800 sm:hidden">Para {{ getParticipantName(selectedPrimaryId) }}</p>
               <p class="mt-1 hidden text-sm text-gray-600 sm:block">
                 <template v-if="phase === 'companion'">
                   <template v-if="partnerRankingPriority === 'timeTogether'">
@@ -300,27 +301,29 @@ function trapFocus(event: KeyboardEvent): void {
               <fieldset v-if="phase === 'companion'" class="mt-3">
                 <legend class="sr-only">Criterio principal para ordenar estudiantes</legend>
                 <div
-                  class="inline-flex max-w-full flex-wrap rounded-lg border border-gray-300 bg-gray-100 p-1"
+                  class="inline-flex max-w-full flex-wrap rounded-lg border border-gray-300 bg-gray-100 p-1 max-sm:grid max-sm:w-full max-sm:grid-cols-2"
                   role="group"
                   aria-label="Ordenar primero por"
                 >
                   <button
                     type="button"
                     :aria-pressed="partnerRankingPriority === 'timeTogether'"
+                    aria-label="Tiempo sin participar juntos"
                     class="rounded-md px-3 py-1.5 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-amber-500"
                     :class="partnerRankingPriority === 'timeTogether' ? 'bg-white text-amber-800 shadow-sm' : 'text-gray-600 hover:text-gray-950'"
                     @click="partnerRankingPriority = 'timeTogether'"
                   >
-                    Tiempo sin participar juntos
+                    <span class="sm:hidden">Tiempo juntos</span><span class="hidden sm:inline">Tiempo sin participar juntos</span>
                   </button>
                   <button
                     type="button"
                     :aria-pressed="partnerRankingPriority === 'assignment'"
+                    aria-label="Asignación más antigua"
                     class="rounded-md px-3 py-1.5 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-amber-500"
                     :class="partnerRankingPriority === 'assignment' ? 'bg-white text-amber-800 shadow-sm' : 'text-gray-600 hover:text-gray-950'"
                     @click="partnerRankingPriority = 'assignment'"
                   >
-                    Asignación más antigua
+                    <span class="sm:hidden">Última asignación</span><span class="hidden sm:inline">Asignación más antigua</span>
                   </button>
                 </div>
               </fieldset>
@@ -356,13 +359,13 @@ function trapFocus(event: KeyboardEvent): void {
 
         <div v-show="!historyPreview" ref="candidateList" class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:flex-initial sm:px-6 sm:py-5">
           <template v-if="phase === 'primary'">
-            <fieldset v-if="canChooseStudentCount" class="mx-auto mb-5 max-w-xl rounded-xl border border-amber-200 bg-amber-50 p-4">
-              <legend class="px-1 text-sm font-bold text-gray-950">¿Cuántos estudiantes participan?</legend>
+            <fieldset v-if="canChooseStudentCount" class="mx-auto mb-5 max-w-xl rounded-xl border border-amber-200 bg-amber-50 p-4 max-sm:mb-3 max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
+              <legend class="sr-only px-1 text-sm font-bold text-gray-950 sm:not-sr-only">¿Cuántos estudiantes participan?</legend>
               <div class="mt-1 grid grid-cols-2 gap-2" role="group" aria-label="Cantidad de estudiantes">
                 <button
                   type="button"
                   :aria-pressed="!selectedNeedsCompanion"
-                  class="rounded-lg border px-3 py-2 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  class="rounded-lg border px-3 py-2 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-amber-500 max-sm:min-h-11"
                   :class="!selectedNeedsCompanion ? 'border-amber-600 bg-amber-600 text-white' : 'border-gray-300 bg-white text-gray-800 hover:bg-gray-50'"
                   @click="selectedNeedsCompanion = false"
                 >
@@ -371,14 +374,14 @@ function trapFocus(event: KeyboardEvent): void {
                 <button
                   type="button"
                   :aria-pressed="selectedNeedsCompanion"
-                  class="rounded-lg border px-3 py-2 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  class="rounded-lg border px-3 py-2 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-amber-500 max-sm:min-h-11"
                   :class="selectedNeedsCompanion ? 'border-amber-600 bg-amber-600 text-white' : 'border-gray-300 bg-white text-gray-800 hover:bg-gray-50'"
                   @click="selectedNeedsCompanion = true"
                 >
                   2 estudiantes
                 </button>
               </div>
-              <p class="mt-2 text-xs text-gray-600">
+              <p class="mt-2 hidden text-xs text-gray-600 sm:block">
                 La opción inicial se detecta automáticamente al cargar el programa.
               </p>
             </fieldset>
@@ -414,6 +417,7 @@ function trapFocus(event: KeyboardEvent): void {
                 :aria-labelledby="`${assignmentControlId(slotKey)}-tab-M`"
                 :class="{ 'mobile-group-hidden': selectedGroup !== 'M' }"
                 :candidates="maleCandidates"
+                hide-mobile-heading
                 label="Hombres"
                 tone="blue"
                 empty-history-label="Nunca ha participado en esta parte"
@@ -427,6 +431,7 @@ function trapFocus(event: KeyboardEvent): void {
                 :aria-labelledby="`${assignmentControlId(slotKey)}-tab-F`"
                 :class="{ 'mobile-group-hidden': selectedGroup !== 'F' }"
                 :candidates="femaleCandidates"
+                hide-mobile-heading
                 label="Mujeres"
                 tone="pink"
                 empty-history-label="Nunca ha participado en esta parte"

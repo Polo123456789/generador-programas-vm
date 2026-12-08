@@ -8,6 +8,7 @@ interface Props {
   tone: 'blue' | 'pink'
   emptyHistoryLabel: string
   showWeekPreview?: boolean
+  hideMobileHeading?: boolean
 }
 
 const props = defineProps<Props>()
@@ -27,7 +28,7 @@ function historyLabel(candidate: ParticipantRecommendation): string {
   <section class="min-w-0 [overflow-wrap:anywhere]">
     <h3
       class="mb-3 border-b pb-2 font-bold"
-      :class="tone === 'blue' ? 'border-blue-200 text-blue-800' : 'border-pink-200 text-pink-800'"
+      :class="[tone === 'blue' ? 'border-blue-200 text-blue-800' : 'border-pink-200 text-pink-800', { 'max-sm:hidden': hideMobileHeading }]"
     >
       {{ label }}
     </h3>

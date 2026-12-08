@@ -178,8 +178,9 @@ try {
       .tap()
     assert.match(
       await page.locator('[role=dialog]').getByRole('heading', { level: 2 }).innerText(),
-      /acompañará a Ana/,
+      /Elige al acompañante/,
     )
+    assert(await page.getByText(`Para ${fixture.participants[3].name}`, { exact: true }).isVisible())
     assert.equal(await page.getByRole('tab').count(), 0)
     await page.getByRole('button', { name: 'Volver', exact: true }).tap()
     await selected(page, 'Mujeres')

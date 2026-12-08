@@ -170,16 +170,16 @@ function confirmClearProgram(): void {
   <main class="container">
     <nav class="dont-print flex items-center justify-between gap-3 bg-gray-800 p-4 text-white max-sm:flex-col max-sm:items-stretch">
       <h1 class="text-xl font-bold">Generador de Programas</h1>
-      <NuxtLink to="/participants" class="rounded bg-amber-600 px-4 py-2 text-white hover:bg-amber-700">
+      <NuxtLink to="/participants" class="rounded bg-amber-600 px-4 py-2 text-white hover:bg-amber-700 max-sm:flex max-sm:min-h-11 max-sm:items-center max-sm:justify-center max-sm:text-center">
         Gestionar Participantes
       </NuxtLink>
     </nav>
 
-    <div class="dont-print flex flex-wrap items-center gap-2 p-4">
-      <input v-model="url" aria-label="URL de Vida y Ministerio" class="min-w-0 flex-1 rounded border border-gray-300 px-2 py-1 max-sm:basis-full max-sm:text-base" type="url" placeholder="URL de Vida y Ministerio">
+    <div class="program-toolbar dont-print flex flex-wrap items-center gap-2 p-4 max-sm:grid max-sm:grid-cols-3 max-sm:items-stretch">
+      <input v-model="url" aria-label="URL de Vida y Ministerio" class="min-w-0 flex-1 rounded border border-gray-300 px-2 py-1 max-sm:col-span-3 max-sm:text-base" type="url" placeholder="URL de Vida y Ministerio">
       <Button :disabled="loadingAssignments" @click="fetchAllAssignments">Cargar</Button>
       <Button :disabled="!program" @click="confirmClearProgram">Borrar</Button>
-      <Button :disabled="!hasActiveWeeks" @click="printProgram">Imprimir / PDF</Button>
+      <Button aria-label="Imprimir / PDF" :disabled="!hasActiveWeeks" @click="printProgram"><span class="sm:hidden">Imprimir</span><span class="hidden sm:inline">Imprimir / PDF</span></Button>
     </div>
     <div v-if="assignmentsError" class="dont-print px-4 pb-2 text-sm text-red-700">{{ assignmentsError }}</div>
     <div class="dont-print px-4 pb-3 text-sm" :class="lastSaveError ? 'text-red-700' : 'text-gray-600'">
@@ -299,8 +299,9 @@ function confirmClearProgram(): void {
 
             <tr><td class="bg-gray-700 p-1 font-bold text-white">TESOROS DE LA BIBLIA</td></tr>
             <tr>
-              <td class="py-1" colspan="2">
-                ● <AssignmentHistoryTooltip role="treasures" :before="calendarOrderForWeek(weekIndex)">{{ week.treasures.title }} ({{ week.treasures.duration }} mins.)</AssignmentHistoryTooltip><AssignmentWarningIndicator :findings="findingsForSlots(`${weekIndex}:treasures`)" />
+              <td class="assignment-description py-1" colspan="2">
+                <span class="assignment-bullet" aria-hidden="true">●</span>{{ ' ' }}
+                <span class="assignment-title-text"><AssignmentHistoryTooltip role="treasures" :before="calendarOrderForWeek(weekIndex)">{{ week.treasures.title }} ({{ week.treasures.duration }} mins.)</AssignmentHistoryTooltip></span><AssignmentWarningIndicator :findings="findingsForSlots(`${weekIndex}:treasures`)" />
               </td>
               <td colspan="2">
                 <StudentAssigner
@@ -317,8 +318,9 @@ function confirmClearProgram(): void {
               </td>
             </tr>
             <tr>
-              <td class="py-1" colspan="2">
-                ● <AssignmentHistoryTooltip role="gems" :before="calendarOrderForWeek(weekIndex)">Busquemos perlas escondidas (10 mins.)</AssignmentHistoryTooltip><AssignmentWarningIndicator :findings="findingsForSlots(`${weekIndex}:gems`)" />
+              <td class="assignment-description py-1" colspan="2">
+                <span class="assignment-bullet" aria-hidden="true">●</span>{{ ' ' }}
+                <span class="assignment-title-text"><AssignmentHistoryTooltip role="gems" :before="calendarOrderForWeek(weekIndex)">Busquemos perlas escondidas (10 mins.)</AssignmentHistoryTooltip></span><AssignmentWarningIndicator :findings="findingsForSlots(`${weekIndex}:gems`)" />
               </td>
               <td colspan="2">
                 <StudentAssigner
@@ -335,8 +337,9 @@ function confirmClearProgram(): void {
               </td>
             </tr>
             <tr>
-              <td class="py-1">
-                ● <AssignmentHistoryTooltip role="reading" :before="calendarOrderForWeek(weekIndex)">Lectura de la Biblia</AssignmentHistoryTooltip><AssignmentWarningIndicator :findings="findingsForSlots(`${weekIndex}:reading`)" />
+              <td class="assignment-description py-1">
+                <span class="assignment-bullet" aria-hidden="true">●</span>{{ ' ' }}
+                <span class="assignment-title-text"><AssignmentHistoryTooltip role="reading" :before="calendarOrderForWeek(weekIndex)">Lectura de la Biblia</AssignmentHistoryTooltip></span><AssignmentWarningIndicator :findings="findingsForSlots(`${weekIndex}:reading`)" />
               </td>
               <td class="pr-2 text-right">Estudiante:</td>
               <td colspan="2">
@@ -356,8 +359,9 @@ function confirmClearProgram(): void {
 
             <tr><td class="mt-2 bg-amber-600 p-1 font-bold text-white">SEAMOS MEJORES MAESTROS</td></tr>
             <tr v-for="(assignment, assignmentIndex) in week.school" :key="`school-${assignmentIndex}`">
-              <td class="py-1 align-middle">
-                ● {{ assignment.title }} ({{ assignment.duration }} mins.)<AssignmentWarningIndicator
+              <td class="assignment-description py-1 align-middle">
+                <span class="assignment-bullet" aria-hidden="true">●</span>{{ ' ' }}
+                <span class="assignment-title-text">{{ assignment.title }} ({{ assignment.duration }} mins.)</span><AssignmentWarningIndicator
                   :findings="findingsForSlots(
                     `${weekIndex}:school:${assignmentIndex}:conductor`,
                     `${weekIndex}:school:${assignmentIndex}:student`,
@@ -391,8 +395,9 @@ function confirmClearProgram(): void {
             <tr><td class="mt-2 bg-red-800 p-1 font-bold text-white">NUESTRA VIDA CRISTIANA</td></tr>
             <tr><td class="py-1" colspan="4">● Canción {{ week.songs[1] }}</td></tr>
             <tr v-for="(assignment, assignmentIndex) in week.livingSpeeches" :key="`living-${assignmentIndex}`">
-              <td class="py-1" colspan="2">
-                ● <AssignmentHistoryTooltip role="livingSpeech" :before="calendarOrderForWeek(weekIndex)">{{ assignment.title }} ({{ assignment.duration }} mins.)</AssignmentHistoryTooltip><AssignmentWarningIndicator
+              <td class="assignment-description py-1" colspan="2">
+                <span class="assignment-bullet" aria-hidden="true">●</span>{{ ' ' }}
+                <span class="assignment-title-text"><AssignmentHistoryTooltip role="livingSpeech" :before="calendarOrderForWeek(weekIndex)">{{ assignment.title }} ({{ assignment.duration }} mins.)</AssignmentHistoryTooltip></span><AssignmentWarningIndicator
                   :findings="findingsForSlots(`${weekIndex}:living:${assignmentIndex}:livingSpeech`)"
                 />
               </td>
@@ -427,8 +432,9 @@ function confirmClearProgram(): void {
               </td>
             </tr>
             <tr v-else>
-              <td class="py-1">
-                ● Estudio bíblico de la congregación (30 mins.)<AssignmentWarningIndicator
+              <td class="assignment-description py-1">
+                <span class="assignment-bullet" aria-hidden="true">●</span>{{ ' ' }}
+                <span class="assignment-title-text">Estudio bíblico de la congregación (30 mins.)</span><AssignmentWarningIndicator
                   :findings="findingsForSlots(`${weekIndex}:bookConductor`, `${weekIndex}:bookReader`)"
                 />
               </td>
@@ -492,14 +498,14 @@ function confirmClearProgram(): void {
             <template v-for="(week, weekIndex) in program.weeks" :key="`summary-${weekIndex}`">
               <template v-if="!isCancelledMeeting(week)">
                 <tr><td colspan="3" class="border border-black bg-amber-600 p-1 font-bold text-white">{{ week.date }}</td></tr>
-                <tr><td class="border px-2">Lectura</td><td colspan="2" class="border text-center">{{ getParticipantName(week.reading.participantId) }}</td></tr>
+                <tr><td class="border px-2">Lectura</td><td colspan="2" class="border text-center">{{ getParticipantName(week.reading.participantId) }}<span v-if="!week.reading.participantId" class="hidden text-gray-500 max-sm:inline print:hidden">Sin asignar</span></td></tr>
                 <tr v-for="(assignment, assignmentIndex) in week.school" :key="`summary-school-${assignmentIndex}`">
                   <td class="border px-2">{{ assignment.title }} ({{ assignment.duration }} mins.)</td>
                   <template v-if="assignment.studentId !== undefined">
-                    <td class="border text-center">{{ getParticipantName(assignment.conductorId) }}</td>
-                    <td class="border text-center">{{ getParticipantName(assignment.studentId) }}</td>
+                    <td class="border text-center">{{ getParticipantName(assignment.conductorId) }}<span v-if="!assignment.conductorId" class="hidden text-gray-500 max-sm:inline print:hidden">Sin asignar</span></td>
+                    <td class="border text-center">{{ getParticipantName(assignment.studentId) }}<span v-if="!assignment.studentId" class="hidden text-gray-500 max-sm:inline print:hidden">Sin asignar</span></td>
                   </template>
-                  <td v-else colspan="2" class="border text-center">{{ getParticipantName(assignment.conductorId) }}</td>
+                  <td v-else colspan="2" class="border text-center">{{ getParticipantName(assignment.conductorId) }}<span v-if="!assignment.conductorId" class="hidden text-gray-500 max-sm:inline print:hidden">Sin asignar</span></td>
                 </tr>
               </template>
             </template>
