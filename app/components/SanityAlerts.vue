@@ -42,7 +42,7 @@ function unique(values: string[]): string {
 </script>
 
 <template>
-  <section v-if="findings.length" class="sanity-alerts dont-print mx-4 mb-5 rounded-lg border border-amber-300 bg-amber-50 p-4" :class="{ 'is-expanded': expanded }">
+  <section v-if="findings.length" class="sanity-alerts max-sm:[overflow-wrap:anywhere] dont-print mx-4 mb-5 rounded-lg border border-amber-300 bg-amber-50 p-4" :class="{ 'is-expanded': expanded }">
     <div class="sanity-heading mb-3 flex items-start gap-3">
       <span aria-hidden="true" class="text-xl">ⓘ</span>
       <div class="min-w-0 flex-1">

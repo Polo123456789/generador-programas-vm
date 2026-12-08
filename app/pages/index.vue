@@ -168,7 +168,7 @@ function confirmClearProgram(): void {
 
 <template>
   <main class="container">
-    <nav class="dont-print flex items-center justify-between bg-gray-800 p-4 text-white">
+    <nav class="dont-print flex items-center justify-between gap-3 bg-gray-800 p-4 text-white max-sm:flex-col max-sm:items-stretch">
       <h1 class="text-xl font-bold">Generador de Programas</h1>
       <NuxtLink to="/participants" class="rounded bg-amber-600 px-4 py-2 text-white hover:bg-amber-700">
         Gestionar Participantes
@@ -176,7 +176,7 @@ function confirmClearProgram(): void {
     </nav>
 
     <div class="dont-print flex flex-wrap items-center gap-2 p-4">
-      <input v-model="url" class="flex-1 rounded border border-gray-300 px-2 py-1" type="url" placeholder="URL de Vida y Ministerio">
+      <input v-model="url" aria-label="URL de Vida y Ministerio" class="min-w-0 flex-1 rounded border border-gray-300 px-2 py-1 max-sm:basis-full max-sm:text-base" type="url" placeholder="URL de Vida y Ministerio">
       <Button :disabled="loadingAssignments" @click="fetchAllAssignments">Cargar</Button>
       <Button :disabled="!program" @click="confirmClearProgram">Borrar</Button>
       <Button :disabled="!hasActiveWeeks" @click="printProgram">Imprimir / PDF</Button>
@@ -204,7 +204,7 @@ function confirmClearProgram(): void {
       >
         <div
           v-if="isCancelledMeeting(week)"
-          class="flex items-center justify-between gap-4 rounded-lg border border-gray-300 bg-gray-50 px-4 py-3"
+          class="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-gray-300 bg-gray-50 px-4 py-3"
         >
           <div>
             <span class="font-semibold text-gray-900">{{ week.date }}</span>
@@ -486,7 +486,7 @@ function confirmClearProgram(): void {
       </div>
 
       <div v-if="hasActiveWeeks" class="dont-break mb-8">
-        <table class="w-full border-collapse">
+        <table class="school-summary w-full border-collapse">
           <thead><tr><th colspan="3" class="border border-black bg-amber-700 p-1 text-lg font-bold text-white">Seamos Mejores Maestros</th></tr></thead>
           <tbody>
             <template v-for="(week, weekIndex) in program.weeks" :key="`summary-${weekIndex}`">

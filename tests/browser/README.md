@@ -101,3 +101,31 @@ cerrar, volver, cancelar y quitar asignación; se añade el ancho de 425 px.
 Los casos de texto extremo entran por teclado porque el desbordamiento previo
 de los avisos afecta también a la página de fondo; los casos habituales entran
 por tacto. El bloqueo del fondo se restaura al cerrar el selector.
+
+## Recorrido móvil de los flujos del README
+
+`mobile-flows.mjs` recorre con `isMobile: true` los flujos principales a 320,
+360, 390, 425 y 430 px: avisos, historial por cargo con/sin registros, revisiones,
+semanas canceladas y visitas, participantes (añadir, renombrar, ocultar/activar,
+aptitudes e intervalos), descarga/inspección/cancelación/restauración de respaldos,
+importación, guardado y recarga del borrador, impresión y borrado. Añade casos
+vacíos, errores de importación/formulario y migración de datos anteriores a 320 px.
+Comprueba el ancho completo del documento y que campos y controles quepan también
+dentro de su sección. Los nombres sin espacios y las parejas prueban el resumen
+final con títulos arriba y nombres debajo. Los avisos ya no ensanchan la página
+ocultos: en móvil abren un detalle de pantalla completa, al igual que el historial
+por cargo; los hovers de escritorio se conservan.
+
+```sh
+PLAYWRIGHT_MODULE=/tmp/vm-browser-tools/node_modules/playwright/index.mjs \
+CHROMIUM_PATH=/usr/bin/chromium \
+VM_URL=http://localhost:3100/generador-programas-vm/ \
+node tests/browser/mobile-flows.mjs
+```
+
+Se usan únicamente datos ficticios en contextos aislados. La carga intercepta
+las respuestas del proxy con HTML de estructura WOL y un error simulado: comprueba
+el flujo de interfaz, parser y guardado, sin verificar disponibilidad ni contenido
+actual de WOL. La impresión comprueba la llamada a `window.print` y genera PDF en
+Chromium; no automatiza el diálogo de impresión del sistema. `VM_ARTIFACTS` permite
+conservar capturas, respaldos y `results.json` fuera del repositorio.

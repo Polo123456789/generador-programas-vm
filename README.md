@@ -20,6 +20,8 @@ Copia el enlace de la guía de actividades desde WOL, pégalo en la app y pulsa 
 
 Pulsa **Elegir** en cada parte para asignar a los participantes. Consulta el historial pasando el cursor sobre los textos subrayados y revisa los avisos. Para cambiar una asignación, pulsa **Cambiar**.
 
+En móvil, toca los textos subrayados para ver el historial por cargo; dentro del selector, pulsa **Ver semana**. Toca **!** para consultar los avisos de cada asignación.
+
 Cuando termines, pulsa **Imprimir / PDF**. El trabajo se guarda en el navegador; puedes descargar un respaldo desde **Gestionar Participantes**.
 
 ## Características

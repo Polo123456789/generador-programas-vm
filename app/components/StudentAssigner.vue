@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import type { AssignmentHistoryRecord, ParticipantRole } from '~/utils/participants'
 import type { ParticipantRecommendation, PartnerRankingPriority } from '~/utils/participantRecommendations'
 import { rankParticipants, rankPartners } from '~/utils/participantRecommendations'
 import { getSchoolHistoryWeekRecords } from '~/utils/historyPreview'
+import { usePageScrollLock } from '~/composables/usePageScrollLock'
 import { assignmentControlId } from '~/utils/programProgress'
 
 interface Props {
@@ -120,25 +121,7 @@ const modalTitle = computed(() => {
   return 'Elige al participante'
 })
 
-let backgroundOverflow: string | null = null
-
-function restoreBackgroundScroll(): void {
-  if (!import.meta.client || backgroundOverflow === null) return
-  document.documentElement.style.overflow = backgroundOverflow
-  backgroundOverflow = null
-}
-
-watch(() => Boolean(phase.value), (isOpen) => {
-  if (!import.meta.client) return
-  if (isOpen) {
-    backgroundOverflow = document.documentElement.style.overflow
-    document.documentElement.style.overflow = 'hidden'
-  } else {
-    restoreBackgroundScroll()
-  }
-}, { flush: 'sync' })
-
-onBeforeUnmount(restoreBackgroundScroll)
+usePageScrollLock(() => Boolean(phase.value))
 
 watch(phase, async (currentPhase) => {
   if (!currentPhase) return
