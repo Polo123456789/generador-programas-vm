@@ -40,7 +40,7 @@ const selectedNeedsCompanion = ref(false)
 const partnerRankingPriority = ref<PartnerRankingPriority>('timeTogether')
 const dialog = ref<HTMLElement | null>(null)
 const triggerButton = ref<HTMLButtonElement | null>(null)
-const selectedGroup = ref<'M' | 'F'>('M')
+const selectedGroup = ref<'M' | 'F'>('F')
 interface HistoryPreview {
   assignment: AssignmentHistoryRecord
   participantId: string
@@ -133,7 +133,7 @@ function open(): void {
   selectedPrimaryId.value = props.modelValue
   selectedNeedsCompanion.value = props.needsCompanion
   partnerRankingPriority.value = 'timeTogether'
-  selectedGroup.value = 'M'
+  selectedGroup.value = 'F'
   phase.value = 'primary'
 }
 
