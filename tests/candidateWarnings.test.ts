@@ -146,6 +146,23 @@ describe('candidate warning preview', () => {
     expect(new Set(ranked.map(c => c.participant.id))).toEqual(new Set(previousOrder.map(c => c.participant.id)))
   })
 
+  test('copy-on-write previews do not mutate deeply frozen inputs for any assignment path', () => {
+    const p = program()
+    p.weeks[1]!.livingSpeeches.push({ title: 'Discurso', duration: 10, participantId: 'b' })
+    const freeze = (value: unknown): void => {
+      if (!value || typeof value !== 'object' || Object.isFrozen(value)) return
+      Object.values(value).forEach(freeze)
+      Object.freeze(value)
+    }
+    freeze(p)
+    const snapshot = JSON.stringify(p)
+    for (const slot of ['1:gems', '1:treasures', '1:reading', '1:president', '1:bookConductor', '1:bookReader', '1:finalPrayer', '1:living:0:livingSpeech', '1:school:0']) {
+      expect(() => preview(p, slot)('a')).not.toThrow()
+    }
+    expect(() => preview(p, '1:school:0', 'b', true)('a')).not.toThrow()
+    expect(JSON.stringify(p)).toBe(snapshot)
+  })
+
   test('cancelled meetings and book roles hidden on visits cannot create preview warnings', () => {
     const p = program()
     p.weeks[1]!.meetingException = { type: 'cancelled' }

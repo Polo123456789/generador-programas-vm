@@ -31,31 +31,23 @@ export function createCandidateWarningPreview(
   const baseline = runSanityChecks({ program, participants })
   const existing = new Set(baseline.map(fingerprint))
 
+  const [weekIndex, kind, index] = key.split(':')
   return (participantId) => {
-    const copy: MeetingProgram = {
-      ...program,
-      weeks: program.weeks.map(week => ({
-        ...week,
-        songs: [...week.songs],
-        treasures: { ...week.treasures }, gems: { ...week.gems }, reading: { ...week.reading },
-        school: week.school.map(part => ({ ...part })),
-        livingSpeeches: week.livingSpeeches.map(part => ({ ...part })),
-        meetingException: week.meetingException ? { ...week.meetingException } : undefined,
-      })),
-    }
-    const [weekIndex, kind, index] = key.split(':')
-    const week = copy.weeks[Number(weekIndex)]!
+    // Copy only the path being edited; checks read the untouched program branches.
+    const weeks = [...program.weeks]
+    const week = { ...weeks[Number(weekIndex)]! }
+    weeks[Number(weekIndex)] = week
+    const copy: MeetingProgram = { ...program, weeks }
     if (kind === 'school') {
-      const part = week.school[Number(index)]!
+      week.school = [...week.school]
+      const part = { ...week.school[Number(index)]! }
+      week.school[Number(index)] = part
       part.conductorId = primaryId ?? participantId
       if (needsCompanion) part.studentId = primaryId ? participantId : null
       else delete part.studentId
-    } else if (kind === 'living') week.livingSpeeches[Number(index)]!.participantId = participantId
-    else if (kind === 'treasures' || kind === 'gems' || kind === 'reading') week[kind].participantId = participantId
-    else if (kind === 'president') week.presidentId = participantId
-    else if (kind === 'bookConductor') week.bookConductorId = participantId
-    else if (kind === 'bookReader') week.bookReaderId = participantId
-    else if (kind === 'finalPrayer') week.finalPrayerId = participantId
+    } else if (kind === 'living') week.livingSpeeches = week.livingSpeeches.map((part, i) => i === Number(index) ? { ...part, participantId } : part)
+    else if (kind === 'treasures' || kind === 'gems' || kind === 'reading') week[kind] = { ...week[kind], participantId }
+    else if (kind === 'president' || kind === 'bookConductor' || kind === 'bookReader' || kind === 'finalPrayer') week[`${kind}Id`] = participantId
     else return []
 
     const afterSlots = getProgramSlots(copy)

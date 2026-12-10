@@ -24,7 +24,7 @@ La primera fase de una parte de dos estudiantes simula al conductor sin acompañ
 Los avisos dependientes de la pareja se calculan cuando se elige al acompañante, usando
 el conductor seleccionado. No se adivina la siguiente elección.
 
-Validado con 88 tests y 204 aserciones, ESLint, typecheck, build y generación. La verificación
+Validado con 89 tests y 215 aserciones, ESLint, typecheck, build y generación. La verificación
 de tipos utiliza `@types/node` temporal por la dependencia ausente del repositorio; no se
 cambian manifiestos. No se validaron datos reales de Pablo ni producción: esta rama es para
 revisión y no se despliega.
@@ -43,3 +43,7 @@ la nota completa con `runSanityChecks` sobre el antes/después leído del navega
 Las ediciones sin cambio y la oración se cubren también con regresiones de orden: cuando
 hay simulación exacta no debe volver a aplicarse la antigua heurística semanal silenciosa.
 Los criterios de intervalo, historial, pareja y nombre conservan su orden relativo.
+
+La copia de simulación solo duplica la ruta editada. Una regresión con entradas profundamente
+congeladas cubre todos los tipos de casilla y la fase de acompañante. No se modifica el
+programa original ni se añade una caché.
