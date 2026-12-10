@@ -99,6 +99,39 @@ describe('candidate warning preview', () => {
     expect(preview(p, '1:school:0', 'a', true)('b')).toEqual([])
   })
 
+  test('unchanged edits and foreign history do not cause silent weekly demotion', () => {
+    const p = program()
+    p.weeks[1]!.presidentId = 'a'
+    p.weeks[1]!.gems.participantId = 'a'
+    const context = { ...ranking(p, '1:gems'), role: 'gems' as const }
+    expect(rankParticipants(context).map(c => c.participant.id)).toEqual(['a', 'b', 'c', 'd'])
+    expect(rankParticipants(context)[0]?.selectionWarnings).toEqual([])
+    p.weeks[1]!.presidentId = null
+    p.weeks[1]!.gems.participantId = null
+    const foreign = { id: 'foreign', programId: 'other', slotKey: '1:reading', participantIds: ['a'], assignmentRole: 'reading' as const, assignmentTitle: 'Lectura', weekDate: p.weeks[1]!.date, calendarOrder: Date.UTC(2026, 8, 14), updatedAt: 1 }
+    expect(rankParticipants({ ...context, history: [foreign] }).map(c => c.participant.id)).toEqual(['a', 'b', 'c', 'd'])
+  })
+
+  test('choosing prayer cannot silently demote someone for another counted assignment', () => {
+    const p = program()
+    p.weeks[1]!.presidentId = 'a'
+    const ranked = rankParticipants({ ...ranking(p, '1:finalPrayer'), role: 'finalPrayer' })
+    expect(ranked.map(c => c.participant.id)).toEqual(['a', 'b', 'c', 'd'])
+    expect(ranked.every(c => c.selectionWarnings?.length === 0)).toBe(true)
+  })
+
+  test('an unchanged companion edit is not silently demoted by an existing duplicate warning', () => {
+    const p = program()
+    p.weeks[1]!.presidentId = 'a'
+    p.weeks[1]!.school[0]!.conductorId = 'd'
+    p.weeks[1]!.school[0]!.studentId = 'a'
+    for (const priority of ['timeTogether', 'assignment'] as const) {
+      const ranked = rankPartners({ ...ranking(p, '1:school:0', 'd'), primaryId: 'd' }, priority)
+      expect(ranked.map(c => c.participant.id)).toEqual(['a', 'b', 'c'])
+      expect(ranked[0]?.selectionWarnings).toEqual([])
+    }
+  })
+
   test('stable partition preserves prior order within safe and warning groups and eligibility', () => {
     const p = program()
     p.weeks[0]!.school[0]!.conductorId = 'a'
@@ -109,7 +142,7 @@ describe('candidate warning preview', () => {
       .filter(c => !c.assignedThisWeek).concat(rankParticipants({ ...context, warningContext: undefined }).filter(c => c.assignedThisWeek))
     // Within each preview group the existing interval/history/name comparator remains authoritative.
     expect(ranked.filter(c => !c.selectionWarnings?.length).map(c => c.participant.id)).toEqual(['c', 'd'])
-    expect(ranked.filter(c => c.selectionWarnings?.length).map(c => c.participant.id)).toEqual(['a', 'b'])
+    expect(ranked.filter(c => c.selectionWarnings?.length).map(c => c.participant.id)).toEqual(['b', 'a'])
     expect(new Set(ranked.map(c => c.participant.id))).toEqual(new Set(previousOrder.map(c => c.participant.id)))
   })
 

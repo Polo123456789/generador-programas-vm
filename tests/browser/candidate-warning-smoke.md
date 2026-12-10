@@ -24,7 +24,22 @@ La primera fase de una parte de dos estudiantes simula al conductor sin acompañ
 Los avisos dependientes de la pareja se calculan cuando se elige al acompañante, usando
 el conductor seleccionado. No se adivina la siguiente elección.
 
-Validado con 85 tests y 195 aserciones, ESLint, typecheck, build y generación. La verificación
+Validado con 88 tests y 204 aserciones, ESLint, typecheck, build y generación. La verificación
 de tipos utiliza `@types/node` temporal por la dependencia ausente del repositorio; no se
 cambian manifiestos. No se validaron datos reales de Pablo ni producción: esta rama es para
 revisión y no se despliega.
+
+## Contraste adversarial de la PR
+
+Después del smoke, comparar las notas de la interfaz con los avisos realmente nuevos del
+programa persistido por los manejadores de selección:
+
+```sh
+bun tests/browser/check-warning-transitions.ts
+```
+
+Comprueba cuatro transiciones reales (reemplazo y acompañante, a 390 y 1280 px), comparando
+la nota completa con `runSanityChecks` sobre el antes/después leído del navegador.
+Las ediciones sin cambio y la oración se cubren también con regresiones de orden: cuando
+hay simulación exacta no debe volver a aplicarse la antigua heurística semanal silenciosa.
+Los criterios de intervalo, historial, pareja y nombre conservan su orden relativo.

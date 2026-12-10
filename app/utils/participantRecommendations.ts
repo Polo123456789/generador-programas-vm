@@ -73,8 +73,8 @@ export function rankParticipants({
     })
     .sort((left, right) => (
       compareWeeklyAssignment(left, right) || compareInterval(left, right) || compareHistoryDates(
-        latestAssignment(relevantHistory, left.participant.id, role, target),
-        latestAssignment(relevantHistory, right.participant.id, role, target),
+        left.lastAssignment ?? undefined,
+        right.lastAssignment ?? undefined,
         target,
       ) || compareNames(left.participant, right.participant)
     ))
@@ -134,8 +134,8 @@ export function rankPartners({
         target,
       )
       const assignmentComparison = compareHistoryDates(
-        latestAssignment(relevantHistory, left.participant.id, role, target),
-        latestAssignment(relevantHistory, right.participant.id, role, target),
+        left.lastAssignment ?? undefined,
+        right.lastAssignment ?? undefined,
         target,
       )
 
@@ -147,6 +147,9 @@ export function rankPartners({
 }
 
 function compareWeeklyAssignment(left: ParticipantRecommendation, right: ParticipantRecommendation): number {
+  // Exact previews replace the legacy weekly heuristic, including for unchanged edits
+  // and prayer. Otherwise it can silently demote a candidate with no new warning.
+  if (left.selectionWarnings !== undefined && right.selectionWarnings !== undefined) return 0
   return Number(left.assignedThisWeek) - Number(right.assignedThisWeek)
 }
 
