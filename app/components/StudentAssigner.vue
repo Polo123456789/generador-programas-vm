@@ -33,6 +33,7 @@ const emit = defineEmits<{
   'update:needsCompanion': [value: boolean]
 }>()
 
+const { program } = usePersistentProgram()
 const { assignmentHistory, getParticipantName, participants } = useParticipants()
 const phase = ref<'primary' | 'companion' | null>(null)
 const selectedPrimaryId = ref<string | null>(null)
@@ -87,6 +88,9 @@ const candidates = computed(() => rankParticipants({
   targetCalendarOrder: props.calendarOrder,
   targetChronologicalOrder: props.chronologicalOrder,
   targetSlotKey: props.slotKey,
+  warningContext: program.value?.id === props.programId ? {
+    program: program.value, slotKey: props.slotKey, needsCompanion: selectedNeedsCompanion.value,
+  } : undefined,
 }))
 const maleCandidates = computed(() => candidates.value.filter(candidate => candidate.participant.gender === 'M'))
 const femaleCandidates = computed(() => candidates.value.filter(candidate => candidate.participant.gender === 'F'))
@@ -106,6 +110,10 @@ const companions = computed(() => selectedPrimaryId.value
       targetCalendarOrder: props.calendarOrder,
       targetChronologicalOrder: props.chronologicalOrder,
       targetSlotKey: props.slotKey,
+      warningContext: program.value?.id === props.programId ? {
+        program: program.value, slotKey: props.slotKey, needsCompanion: selectedNeedsCompanion.value,
+        primaryId: selectedPrimaryId.value,
+      } : undefined,
     }, partnerRankingPriority.value)
   : [])
 const hasAssignment = computed(() => Boolean(props.modelValue || props.companionValue))
@@ -463,7 +471,7 @@ function trapFocus(event: KeyboardEvent): void {
                 v-for="(candidate, index) in companions"
                 :key="candidate.participant.id"
                 class="relative min-w-0 w-full rounded-xl border p-4 text-left transition [overflow-wrap:anywhere] hover:border-amber-400 hover:bg-amber-50 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                :class="index === 0 && !candidate.intervalWeeksRemaining ? 'border-amber-400 bg-amber-50' : 'border-gray-200 bg-white'"
+                :class="index === 0 && !candidate.intervalWeeksRemaining && !candidate.selectionWarnings?.length ? 'border-amber-400 bg-amber-50' : 'border-gray-200 bg-white'"
                 @click="selectCompanion(candidate.participant.id)"
               >
                 <button
@@ -474,7 +482,7 @@ function trapFocus(event: KeyboardEvent): void {
                 >
                   <span class="flex flex-wrap items-center justify-between gap-2 max-sm:flex-col max-sm:items-start">
                     <span class="font-semibold text-gray-950">{{ candidate.participant.name }}</span>
-                    <span v-if="index === 0 && !candidate.intervalWeeksRemaining" class="rounded-full bg-amber-200 px-2 py-0.5 text-xs font-bold text-amber-900">
+                    <span v-if="index === 0 && !candidate.intervalWeeksRemaining && !candidate.selectionWarnings?.length" class="rounded-full bg-amber-200 px-2 py-0.5 text-xs font-bold text-amber-900">
                       Recomendado
                     </span>
                   </span>
@@ -493,8 +501,8 @@ function trapFocus(event: KeyboardEvent): void {
                   </AssignmentWeekTooltip>
                   <template v-else>{{ assignmentHistoryLabel(candidate) }}</template>
                 </p>
-                <p v-if="candidate.assignedThisWeek" class="mt-1 text-xs text-gray-500">
-                  Ya tiene una asignación esta semana
+                <p v-if="candidate.selectionWarnings?.length || (candidate.selectionWarnings === undefined && candidate.assignedThisWeek)" class="mt-1 text-xs text-gray-500">
+                  {{ candidate.selectionWarnings?.join(' ') || 'Ya tiene una asignación esta semana' }}
                 </p>
                 <p v-if="candidate.intervalWeeksRemaining" class="mt-1 text-xs text-gray-500">
                   Intervalo personal: faltan {{ candidate.intervalWeeksRemaining }} semana(s) para volver a recomendarlo.
